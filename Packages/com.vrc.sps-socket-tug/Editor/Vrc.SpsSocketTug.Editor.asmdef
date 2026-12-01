@@ -1,0 +1,53 @@
+{
+  "name": "Vrc.SpsSocketTug.Editor",
+  "rootNamespace": "Vrc.SpsSocketTug.Editor",
+  "references": [
+    "Vrc.SpsSocketTug.Runtime",
+    "nadena.dev.ndmf",
+    "VRCFury",
+    "com.vrcfury.api",
+    "VRC.SDKBase",
+    "VRC.SDK3A",
+    "VRC.SDKBase.Editor",
+    "VRC.SDKBase.Editor.BuildPipeline",
+    "VRC.SDK3A.Editor",
+    "Unity.Collections"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.vrchat.base",
+      "expression": "3.0.0",
+      "define": "VRC_SDK_VRCSDK3"
+    },
+    {
+      "name": "com.vrcfury.vrcfury",
+      "expression": "1.0.0",
+      "define": "SPS_TUG_HAS_VRCFURY"
+    },
+    {
+      "name": "jp.lilxyzw.liltoon",
+      "expression": "1.0.0",
+      "define": "SPS_TUG_HAS_LILTOON"
+    },
+    {
+      "name": "com.poiyomi.toon",
+      "expression": "1.0.0",
+      "define": "SPS_TUG_HAS_POIYOMI"
+    },
+    {
+      "name": "nadena.dev.modular-avatar",
+      "expression": "1.0.0",
+      "define": "SPS_TUG_HAS_MA"
+    }
+  ],
+  "noEngineReferences": false
+}

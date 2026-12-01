@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &901000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 901000002}
+  - component: {fileID: 901000003}
+  m_Layer: 0
+  m_Name: SPS Socket Tug
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &901000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 901000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &901000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 901000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3785c34bfd8bb134793c76baeaae76eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetSpsSocket: {fileID: 0}
+  targetMesh: {fileID: 0}
+  stretchMask: {fileID: 0}
+  backendMode: 0
+  targetTrackingMode: 0
+  meshIsolationMode: 0
+  maskChannelMode: 0
+  geometry:
+    latchEnterDepth: -0.03
+    pullStartDepth: -0.015
+    maxPullDistance: 0.045
+    falloffPower: 1.65
+    rimPinchStrength: 0.85
+    scaleByPlugRadius: 1
+    referencePlugRadius: 0.025
+    entryRadius: 0.012
+    autoDetectAxisPolarity: 1
+    invertOutwardAxis: 0
+    overrideSocketAxis: 0
+    localOriginOffset: {x: 0, y: 0, z: 0}
+    localOutwardAxis: {x: 0, y: 0, z: 1}
+  dynamics:
+    enableVelocityFriction: 1
+    pushInStrength: 0.35
+    velocityPullBoost: 0.015
+    velocitySmoothing: 0.15
+    snapBackDuration: 0.12
+    snapOvershootBounce: 0.35
+  tessellation:
+    maxTessellationFactor: 12
+    phongSmoothing: 0.35
+    buildTimeSubdivLevels: 2
+    autoDetectSubmeshIndex: 1
+    manualSubmeshIndex: 0
+    syncOutlinePass: 1
+    syncShadowCasterPass: 1
+  physBone:
+    pull: 0.72
+    spring: 0.82
+    stiffness: 0.2
+    immobile: 0.8
+    enableFourWayContactTilt: 1
+    maxTiltAngle: 22

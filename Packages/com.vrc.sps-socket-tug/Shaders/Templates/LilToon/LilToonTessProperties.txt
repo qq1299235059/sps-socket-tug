@@ -1,0 +1,17 @@
+        // ---- SPS Socket Tug（构建期自动注入的属性块）----
+        [NoScaleOffset] _StretchMaskTex ("Stretch Mask (R:Pull G:Pinch B:Tess A:Stiff)", 2D) = "black" {}
+                        _SPSPullLatch   ("FX: Pull Latch", Range(-1, 2)) = 0
+                        _SPSDepth       ("FX: Depth", Float) = 1
+                        _SPSPlugRadius  ("FX: Plug Radius", Float) = 0.02
+                        _SPSSignedVel   ("FX: Signed Velocity", Float) = 0
+                        _SocketLocalOrigin ("Socket Origin (OS)", Vector) = (0,0,0,1)
+                        _SocketLocalAxis   ("Socket Outward Axis (OS)", Vector) = (0,0,1,0)
+                        _MaxPullDist    ("Max Pull Distance", Float) = 0.045
+                        _StartPullDepth ("Start Pull Depth", Float) = -0.015
+                        _FalloffPower   ("Falloff Power", Float) = 1.65
+                        _PinchStrength  ("Rim Pinch", Range(0,1)) = 0.85
+                        _VelocityPullFactor ("Velocity Pull Factor", Float) = 0.015
+                        _PushInStrength ("Push-In Strength", Range(0,1)) = 0.35
+                        _RefPlugRadius  ("Reference Plug Radius", Float) = 0.025
+                        _ScaleByRadius  ("Scale By Plug Radius", Float) = 1
+                        _MaskChannelMode("Mask Channel Mode", Float) = 1

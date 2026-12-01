@@ -1,0 +1,809 @@
+/* ==========================================================================
+   SPS Socket Tug v1.0 - Modern Unity Editor UI Toolkit Stylesheet
+   Compatible with Unity 2022.3+ (Dark & Light skin)
+   ========================================================================== */
+
+.sps-root {
+    padding-top: 4px;
+    padding-bottom: 8px;
+    padding-left: 2px;
+    padding-right: 2px;
+    color: #e4e6eb;
+    font-size: 12px;
+}
+
+.sps-window-root {
+    flex-grow: 1;
+    padding: 12px;
+    background-color: #202226;
+    color: #e4e6eb;
+    font-size: 12px;
+}
+
+/* Light theme overrides */
+.sps-light {
+    color: #202226;
+}
+
+.sps-light.sps-window-root {
+    background-color: #dcdedf;
+}
+
+/* ---------- Hero Header ---------- */
+.sps-hero {
+    background-color: #272a30;
+    border-width: 1px;
+    border-color: #3a3f4a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+
+.sps-light .sps-hero {
+    background-color: #eceeef;
+    border-color: #c2c6cc;
+}
+
+.sps-hero-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sps-hero-title-group {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 1;
+}
+
+.sps-hero-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: #f4f6fa;
+    margin-right: 6px;
+}
+
+.sps-light .sps-hero-title {
+    color: #1a1d22;
+}
+
+.sps-version-pill {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: #8cc4ff;
+    background-color: rgba(59, 158, 255, 0.16);
+    border-width: 1px;
+    border-color: rgba(59, 158, 255, 0.35);
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+
+.sps-light .sps-version-pill {
+    color: #1665b8;
+    background-color: rgba(30, 120, 220, 0.12);
+    border-color: rgba(30, 120, 220, 0.32);
+}
+
+.sps-status-pill {
+    font-size: 11px;
+    -unity-font-style: bold;
+    border-radius: 10px;
+    padding: 2px 9px;
+    border-width: 1px;
+}
+
+.sps-status-ready {
+    color: #5be39d;
+    background-color: rgba(46, 196, 118, 0.16);
+    border-color: rgba(46, 196, 118, 0.42);
+}
+
+.sps-light .sps-status-ready {
+    color: #127a44;
+    background-color: rgba(46, 196, 118, 0.18);
+    border-color: rgba(18, 122, 68, 0.35);
+}
+
+.sps-status-warn {
+    color: #ffc55c;
+    background-color: rgba(245, 176, 65, 0.16);
+    border-color: rgba(245, 176, 65, 0.42);
+}
+
+.sps-light .sps-status-warn {
+    color: #9b5b00;
+    background-color: rgba(245, 176, 65, 0.22);
+    border-color: rgba(180, 110, 0, 0.35);
+}
+
+.sps-status-error {
+    color: #ff7b7b;
+    background-color: rgba(235, 87, 87, 0.18);
+    border-color: rgba(235, 87, 87, 0.45);
+}
+
+.sps-light .sps-status-error {
+    color: #b42323;
+    background-color: rgba(235, 87, 87, 0.16);
+    border-color: rgba(180, 35, 35, 0.35);
+}
+
+.sps-hero-sub {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #9ba3b0;
+    white-space: normal;
+}
+
+.sps-light .sps-hero-sub {
+    color: #555c66;
+}
+
+/* ---------- Alert Strip ---------- */
+.sps-alert {
+    border-radius: 7px;
+    border-width: 1px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+}
+
+.sps-alert-error {
+    background-color: rgba(220, 68, 68, 0.12);
+    border-color: rgba(220, 68, 68, 0.45);
+}
+
+.sps-alert-warn {
+    background-color: rgba(235, 168, 52, 0.12);
+    border-color: rgba(235, 168, 52, 0.42);
+}
+
+.sps-alert-info {
+    background-color: rgba(59, 158, 255, 0.11);
+    border-color: rgba(59, 158, 255, 0.35);
+}
+
+.sps-alert-text {
+    font-size: 11px;
+    white-space: normal;
+    color: #e9ecf2;
+}
+
+.sps-light .sps-alert-text {
+    color: #23262b;
+}
+
+.sps-action-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+/* ---------- Segmented Tab Bar ---------- */
+.sps-tabs {
+    flex-direction: row;
+    background-color: #1e2024;
+    border-width: 1px;
+    border-color: #343842;
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 8px;
+}
+
+.sps-light .sps-tabs {
+    background-color: #cfd3d8;
+    border-color: #b5bac2;
+}
+
+.sps-tab-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 26px;
+    margin: 0 2px;
+    padding: 0 4px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #9ba3b0;
+    font-size: 11px;
+    -unity-font-style: bold;
+    transition-duration: 0.12s;
+}
+
+.sps-light .sps-tab-btn {
+    color: #4c525c;
+}
+
+.sps-tab-btn:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #e8ecf4;
+}
+
+.sps-light .sps-tab-btn:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: #181a1f;
+}
+
+.sps-tab-btn--active {
+    background-color: #3478d6;
+    color: #ffffff;
+}
+
+.sps-tab-btn--active:hover {
+    background-color: #3f85e6;
+    color: #ffffff;
+}
+
+/* ---------- Cards ---------- */
+.sps-card {
+    background-color: #292c32;
+    border-width: 1px;
+    border-color: #393d47;
+    border-radius: 8px;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+}
+
+.sps-light .sps-card {
+    background-color: #eef0f2;
+    border-color: #c5c9cf;
+}
+
+.sps-card-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.sps-card-title {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: #f0f2f7;
+    margin-bottom: 8px;
+}
+
+.sps-light .sps-card-title {
+    color: #1c1f24;
+}
+
+.sps-card-subtitle {
+    font-size: 10px;
+    color: #8f98a8;
+    white-space: normal;
+}
+
+.sps-light .sps-card-subtitle {
+    color: #5f6670;
+}
+
+.sps-divider {
+    height: 1px;
+    background-color: #363a44;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+.sps-light .sps-divider {
+    background-color: #cfd3d9;
+}
+
+/* ---------- Slots & Form Rows ---------- */
+.sps-slot-block {
+    margin-bottom: 11px;
+}
+
+.sps-slot-label-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.sps-slot-label {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: #d6dae3;
+}
+
+.sps-light .sps-slot-label {
+    color: #2b2f36;
+}
+
+.sps-slot-meta {
+    font-size: 10px;
+    color: #8892a3;
+}
+
+.sps-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.sps-row-spread {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sps-flex-1 {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* ---------- Buttons & Pills ---------- */
+.sps-btn {
+    height: 22px;
+    padding: 0 9px;
+    margin: 0 0 0 4px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: #464c58;
+    background-color: #343842;
+    color: #e4e8f0;
+    font-size: 11px;
+    transition-duration: 0.1s;
+}
+
+.sps-btn:hover {
+    background-color: #404652;
+    border-color: #596070;
+}
+
+.sps-light .sps-btn {
+    background-color: #e2e5e9;
+    border-color: #b7bcc4;
+    color: #202328;
+}
+
+.sps-light .sps-btn:hover {
+    background-color: #d4d8de;
+}
+
+.sps-btn-primary {
+    height: 26px;
+    padding: 0 12px;
+    margin: 0;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: #4b96f5;
+    background-color: #2f7ae5;
+    color: #ffffff;
+    font-size: 11px;
+    -unity-font-style: bold;
+    transition-duration: 0.12s;
+}
+
+.sps-btn-primary:hover {
+    background-color: #3c88f2;
+}
+
+.sps-btn-lg {
+    height: 34px;
+    font-size: 12px;
+    border-radius: 7px;
+}
+
+.sps-btn-danger {
+    height: 22px;
+    width: 24px;
+    padding: 0;
+    margin-left: 4px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: rgba(235, 87, 87, 0.4);
+    background-color: rgba(235, 87, 87, 0.14);
+    color: #ff8c8c;
+    font-size: 12px;
+    -unity-font-style: bold;
+    transition-duration: 0.1s;
+}
+
+.sps-btn-danger:hover {
+    background-color: rgba(235, 87, 87, 0.28);
+}
+
+.sps-chip {
+    height: 22px;
+    padding: 0 8px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: #434855;
+    background-color: #2e323a;
+    color: #b8c0ce;
+    font-size: 10px;
+    -unity-font-style: bold;
+    transition-duration: 0.1s;
+}
+
+.sps-chip:hover {
+    background-color: #3a404c;
+    color: #ffffff;
+}
+
+.sps-light .sps-chip {
+    background-color: #e0e3e8;
+    border-color: #b8bec7;
+    color: #3f4650;
+}
+
+.sps-chip--active {
+    background-color: rgba(52, 120, 214, 0.28);
+    border-color: #4d97f5;
+    color: #9accff;
+}
+
+.sps-light .sps-chip--active {
+    background-color: rgba(47, 122, 229, 0.18);
+    border-color: #2f7ae5;
+    color: #1659b5;
+}
+
+.sps-preset-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 25px;
+    margin: 0 2px;
+    padding: 0 4px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: #414654;
+    background-color: #30343e;
+    color: #dce2ec;
+    font-size: 11px;
+    transition-duration: 0.1s;
+}
+
+.sps-preset-btn:hover {
+    background-color: #3c4352;
+    border-color: #5b87cc;
+    color: #ffffff;
+}
+
+.sps-light .sps-preset-btn {
+    background-color: #e2e5ea;
+    border-color: #b7bcc6;
+    color: #22262c;
+}
+
+/* ---------- Mask Preview Box ---------- */
+.sps-mask-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.sps-mask-thumb-wrap {
+    width: 66px;
+    height: 66px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: #454b58;
+    background-color: #17191d;
+    margin-right: 8px;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sps-mask-thumb-lg {
+    width: 136px;
+    height: 136px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #454b58;
+    background-color: #15171b;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sps-mask-thumb-img {
+    width: 100%;
+    height: 100%;
+}
+
+.sps-mask-empty {
+    font-size: 10px;
+    color: #707887;
+    -unity-text-align: middle-center;
+}
+
+/* ---------- Sliders & Custom Rows ---------- */
+.sps-slider-row {
+    margin-bottom: 10px;
+}
+
+.sps-slider-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 3px;
+}
+
+.sps-slider-label {
+    font-size: 11px;
+    color: #dce1eb;
+}
+
+.sps-light .sps-slider-label {
+    color: #272b31;
+}
+
+.sps-slider-value {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: #7ec0ff;
+}
+
+.sps-light .sps-slider-value {
+    color: #1660b3;
+}
+
+.sps-slider-control {
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.sps-card Toggle {
+    margin-top: 3px;
+    margin-bottom: 5px;
+}
+
+.sps-card Toggle > Label {
+    white-space: normal;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.sps-toggle-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+/* ---------- Visual Diagrams (Painter2D) ---------- */
+.sps-diagram-box {
+    background-color: #1c1e23;
+    border-width: 1px;
+    border-color: #343944;
+    border-radius: 7px;
+    padding: 8px;
+    margin-bottom: 8px;
+}
+
+.sps-light .sps-diagram-box {
+    background-color: #e4e7ec;
+    border-color: #bfc5ce;
+}
+
+.sps-diagram-title {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: #9ba5b5;
+    margin-bottom: 4px;
+}
+
+.sps-light .sps-diagram-title {
+    color: #4f5661;
+}
+
+.sps-lifecycle-canvas {
+    height: 54px;
+    width: 100%;
+}
+
+.sps-curves-canvas {
+    height: 92px;
+    width: 100%;
+}
+
+.sps-legend-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.sps-legend-item {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 10px;
+    margin-top: 2px;
+}
+
+.sps-legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    margin-right: 4px;
+}
+
+.sps-legend-text {
+    font-size: 10px;
+    color: #9ba5b5;
+}
+
+.sps-light .sps-legend-text {
+    color: #505763;
+}
+
+/* ---------- Backend Mode Cards (2x2 Grid) ---------- */
+.sps-mode-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.sps-mode-card {
+    width: 48.6%;
+    background-color: #23262c;
+    border-width: 1px;
+    border-color: #3b404c;
+    border-radius: 7px;
+    padding: 10px 10px;
+    margin-bottom: 8px;
+    transition-duration: 0.12s;
+}
+
+.sps-mode-card:hover {
+    background-color: #2d313a;
+    border-color: #555e70;
+}
+
+.sps-light .sps-mode-card {
+    background-color: #e3e6eb;
+    border-color: #bcc2cc;
+}
+
+.sps-mode-card--active {
+    background-color: rgba(47, 122, 229, 0.2);
+    border-color: #4c97f7;
+    border-width: 1.5px;
+}
+
+.sps-light .sps-mode-card--active {
+    background-color: rgba(47, 122, 229, 0.14);
+    border-color: #2870d8;
+}
+
+.sps-mode-card-title {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: #eef2f9;
+    margin-bottom: 2px;
+}
+
+.sps-light .sps-mode-card-title {
+    color: #191d22;
+}
+
+.sps-mode-card-desc {
+    font-size: 10px;
+    color: #939cad;
+    white-space: normal;
+}
+
+.sps-light .sps-mode-card-desc {
+    color: #535a66;
+}
+
+/* ---------- Segmented Mini Group ---------- */
+.sps-seg-group {
+    flex-direction: row;
+    background-color: #1e2025;
+    border-width: 1px;
+    border-color: #363b45;
+    border-radius: 6px;
+    padding: 2px;
+}
+
+.sps-light .sps-seg-group {
+    background-color: #d2d6dc;
+    border-color: #b7bcc4;
+}
+
+.sps-seg-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 22px;
+    margin: 0 1px;
+    padding: 0 6px;
+    border-width: 0;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #9ba3b0;
+    font-size: 11px;
+    transition-duration: 0.1s;
+}
+
+.sps-light .sps-seg-btn {
+    color: #494f59;
+}
+
+.sps-seg-btn--active {
+    background-color: #3478d6;
+    color: #ffffff;
+    -unity-font-style: bold;
+}
+
+/* ---------- Extra BlendShape List Item ---------- */
+.sps-list-item {
+    background-color: #22252b;
+    border-width: 1px;
+    border-color: #373c47;
+    border-radius: 6px;
+    padding: 7px 8px;
+    margin-bottom: 6px;
+}
+
+.sps-light .sps-list-item {
+    background-color: #e4e7ec;
+    border-color: #c1c6cf;
+}
+
+.sps-picker-btn {
+    flex-grow: 1;
+    height: 22px;
+    padding: 0 8px;
+    margin: 0;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: #484e5c;
+    background-color: #2d313a;
+    color: #e6eaf2;
+    font-size: 11px;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sps-picker-btn:hover {
+    border-color: #5c98e8;
+    background-color: #343944;
+}
+
+.sps-light .sps-picker-btn {
+    background-color: #f4f5f7;
+    border-color: #b5bbc4;
+    color: #1e2126;
+}
+
+.sps-picker-btn--missing {
+    border-color: #e39a36;
+    color: #ffd085;
+}
+
+/* ---------- Foldout ---------- */
+.sps-foldout {
+    margin-top: 4px;
+}
+
+.sps-foldout > Toggle {
+    margin-left: 0;
+}
+
+.sps-hint-badge {
+    font-size: 10px;
+    color: #a9b4c4;
+    background-color: rgba(255, 255, 255, 0.045);
+    border-radius: 5px;
+    padding: 6px 9px;
+    margin-top: 6px;
+    white-space: normal;
+}
+
+.sps-light .sps-hint-badge {
+    color: #464d57;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.sps-hidden {
+    display: none;
+}

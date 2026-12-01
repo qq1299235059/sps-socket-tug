@@ -1,0 +1,39 @@
+{
+  "name": "SPS Socket Tug VPM Repository",
+  "id": "com.qq1299235059.sps-socket-tug",
+  "author": "ailipi",
+  "url": "https://qq1299235059.github.io/sps-socket-tug/index.json",
+  "packages": {
+    "com.vrc.sps-socket-tug": {
+      "versions": {
+        "1.0.0": {
+          "name": "com.vrc.sps-socket-tug",
+          "displayName": "SPS Socket Tug",
+          "version": "1.0.0",
+          "unity": "2022.3",
+          "description": "Non-destructive SPS Socket pull-out deformation for VRChat avatars. Supports BlendShape (zero material invasion), lilToon & Poiyomi same-source DX11 GPU hardware tessellation, procedural PhysBone jelly bounce, in-game master toggle & Plug radius fit wheel (Modular Avatar compatible), manual pre-subdivision, and portable .spstug presets.",
+          "author": {
+            "name": "ailipi",
+            "url": "https://github.com/qq1299235059/sps-socket-tug"
+          },
+          "license": "MIT",
+          "url": "https://github.com/qq1299235059/sps-socket-tug/releases/download/v1.0.0/com.vrc.sps-socket-tug-1.0.0.zip",
+          "zipSHA256": "fc6545fa9a9a408c5851074550b6e0060e84949db61b9241f18003069b16e044",
+          "documentationUrl": "https://github.com/qq1299235059/sps-socket-tug#readme",
+          "changelogUrl": "https://github.com/qq1299235059/sps-socket-tug/blob/main/Packages/com.vrc.sps-socket-tug/CHANGELOG.md",
+          "vpmDependencies": {
+            "com.vrchat.avatars": ">=3.7.0",
+            "nadena.dev.ndmf": ">=1.5.0"
+          },
+          "samples": [
+            {
+              "displayName": "QuickStart",
+              "description": "Drop-in prefab with the recommended default settings.",
+              "path": "Samples~/QuickStart"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

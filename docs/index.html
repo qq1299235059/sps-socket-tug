@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPS Socket Tug — VPM Repository</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --card: #1a1e26;
+      --border: #2c3340;
+      --text: #eef2f8;
+      --muted: #98a3b5;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #1b2333 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 18px;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+    }
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 18px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .sub {
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 12px 0 22px;
+      font-size: 14px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #232833;
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #2c3342; border-color: #465064; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .url-box {
+      margin-top: 16px;
+      background: #12151c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 13.5px;
+    }
+    li strong { color: var(--text); }
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 18px;
+    }
+    .footer a { color: #93c5fd; text-decoration: none; }
+    #copyStatus {
+      color: var(--ok);
+      font-size: 12px;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div class="title-row">
+        <h1>SPS Socket Tug</h1>
+        <span class="badge">v1.0.0 · VPM Listing</span>
+      </div>
+      <p class="sub">
+        面向 VRChat Avatar（NDMF + VRCFury + Modular Avatar）的非破坏性 SPS Socket 拔出拉扯变形插件。
+        完整支持形态键零材质侵入、lilToon &amp; Poiyomi 同源 DX11 GPU 硬件曲面细分、动骨果冻物理回弹、游戏内总开关与 Plug 粗细适配轮盘，以及 <code>.spstug</code> 单文件模型预设分发。
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="vcc://vpm/addRepo?url=https%3A%2F%2Fqq1299235059.github.io%2Fsps-socket-tug%2Findex.json">
+          一键添加到 VCC (Add to VCC)
+        </a>
+        <button class="btn" id="copyBtn" type="button">复制 VPM 订阅链接</button>
+        <a class="btn" href="https://github.com/qq1299235059/sps-socket-tug" target="_blank" rel="noopener">GitHub 仓库</a>
+      </div>
+      <div class="url-box" id="repoUrl">https://qq1299235059.github.io/sps-socket-tug/index.json</div>
+      <span id="copyStatus"></span>
+    </section>
+
+    <section class="card">
+      <h2>核心特性</h2>
+      <ul>
+        <li><strong>三种变形引擎自由切换</strong>：零材质侵入「形态键变形」、同源支持 <strong>lilToon / Poiyomi (9.x &amp; 10.x 解锁/锁定版)</strong> 的「GPU 实时细分」、以及「动骨 PhysBone 果冻回弹」。</li>
+        <li><strong>严格保留模型原始平滑法线</strong>：绝不重算破坏二次元角色面部/嘴部手工法线，避免异常阴影。</li>
+        <li><strong>游戏内总开关 + Plug 粗细适配轮盘</strong>：无缝兼容 Modular Avatar 菜单系统（自动并入 MA Menu Group 或通过 MA Menu Installer 安装）。</li>
+        <li><strong>提前预细分网格与 <code>.spstug</code> 预设分发</strong>：支持编辑期一键预细分网格资产（上传零耗时）与内嵌无损 PNG 遮罩的单文件预设导出/导入。</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>前置依赖</h2>
+      <ul>
+        <li>Unity 2022.3 + VRChat Avatar SDK &gt;= 3.7.0</li>
+        <li>NDMF (<code>nadena.dev.ndmf</code>) &gt;= 1.5.0</li>
+        <li>VRCFury（用于 SPS Socket 深度/速度参数桥接）</li>
+        <li>Modular Avatar（可选，已安装时自动无缝接入 MA 菜单系统）</li>
+      </ul>
+    </section>
+
+    <div class="footer">
+      VPM JSON: <a href="./index.json">index.json</a> ·
+      <a href="https://github.com/qq1299235059/sps-socket-tug/releases">Releases</a> ·
+      MIT License
+    </div>
+  </main>
+
+  <script>
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const url = document.getElementById('repoUrl').textContent.trim();
+      const status = document.getElementById('copyStatus');
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = '✓ 已复制 VPM 订阅链接，可在 VCC → Settings → Packages → Add Repository 中粘贴添加';
+      } catch {
+        status.textContent = '请手动复制上方链接';
+      }
+    });
+  </script>
+</body>
+</html>

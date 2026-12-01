@@ -1,0 +1,19 @@
+        // ---- SPS Socket Tug (Injected for Poiyomi Same-Source Tessellation) ----
+        [HideInInspector] _StretchMaskTex("SPS Stretch Mask", 2D) = "black" {}
+        [HideInInspector] _SocketLocalOrigin("SPS Socket Origin", Vector) = (0, 0, 0, 1)
+        [HideInInspector] _SocketLocalAxis("SPS Socket Axis", Vector) = (0, 0, 1, 0)
+        [HideInInspector] _MaxPullDist("SPS Max Pull Dist", Float) = 0.045
+        [HideInInspector] _StartPullDepth("SPS Start Pull Depth", Float) = -0.015
+        [HideInInspector] _FalloffPower("SPS Falloff Power", Float) = 1.65
+        [HideInInspector] _PinchStrength("SPS Pinch Strength", Float) = 0.0
+        [HideInInspector] _VelPullFactor("SPS Vel Pull Factor", Float) = 0.015
+        [HideInInspector] _PushInStrength("SPS Push In Strength", Float) = 0.35
+        [HideInInspector] _RefPlugRadius("SPS Ref Plug Radius", Float) = 0.025
+        [HideInInspector] _ScaleByRadius("SPS Scale By Radius", Float) = 1
+        [HideInInspector] _MaxTessFactor("SPS Max Tess Factor", Float) = 12
+        [HideInInspector] _PhongStrength("SPS Phong Strength", Float) = 0.35
+        [HideInInspector] _MaskChannelMode("SPS Mask Channel Mode", Float) = 1
+        [HideInInspector] _SPSPullLatch("SPS Pull Latch", Float) = 0
+        [HideInInspector] _SPSDepth("SPS Depth", Float) = 1
+        [HideInInspector] _SPSPlugRadius("SPS Plug Radius", Float) = 0.02
+        [HideInInspector] _SPSSignedVel("SPS Signed Velocity", Float) = 0
