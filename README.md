@@ -6,15 +6,17 @@
 
 ---
 
-## 一键通过 VCC (VPM) 安装
+## 通过 VPM (VRChat Creator Companion) 安装
 
-- **VPM 订阅页（点击一键添加到 VCC）**：https://qq1299235059.github.io/sps-socket-tug/
+本插件已收录至统一 VPM 订阅源 **[Hajimi VRC Packages](https://github.com/qq1299235059/hajimi_vrc_package)**：
+
+- **VPM 订阅页（一键添加到 VCC）**：https://qq1299235059.github.io/hajimi_vrc_package/
 - **VPM 订阅源 JSON URL**：
   ```
-  https://qq1299235059.github.io/sps-socket-tug/index.json
+  https://qq1299235059.github.io/hajimi_vrc_package/index.json
   ```
 - **VCC 快捷添加链接**：
-  `vcc://vpm/addRepo?url=https%3A%2F%2Fqq1299235059.github.io%2Fsps-socket-tug%2Findex.json`
+  `vcc://vpm/addRepo?url=https%3A%2F%2Fqq1299235059.github.io%2Fhajimi_vrc_package%2Findex.json`
 
 ### 前置依赖
 - Unity 2022.3 + VRChat SDK - Avatars `>= 3.7.0`
