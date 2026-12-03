@@ -122,6 +122,22 @@ namespace Vrc.SpsSocketTug
         [Tooltip("脱离回弹时的软肉过冲回震比例（0 = 无过冲平滑归零，0.35 = 弹回后向内轻微果冻回震再平息）。")]
         [Range(0.0f, 0.8f)]
         public float snapOvershootBounce = 0.35f;
+
+        [Header("内部抽拔强粘连（插入深处往外拔即拉扯并保持）")]
+        [Tooltip("开启后，插入深处（如 80% 深度）只要往外拔即会平滑带出皮肤并持续保持（中途停顿也不松开），直到往里推回或完全拔出弹回。")]
+        public bool enableInternalDrag = true;
+
+        [Tooltip("内部抽拔时保持的拉扯幅度比例（10%~100%；到达出口起拉位置后会平滑衔接到 100% 满拉）。")]
+        [Range(0.1f, 1.0f)]
+        public float internalDragStrength = 0.75f;
+
+        [Tooltip("触发内部拉扯所需的外拔速度阈值（m/s，越小越灵敏；推回解除阈值自动取其 75%）。")]
+        [Range(0.005f, 0.20f)]
+        public float internalDragTriggerVelocity = 0.02f;
+
+        [Tooltip("内部拉扯进入与推回收回的过渡时长（秒）。")]
+        [Range(0.02f, 0.40f)]
+        public float internalDragBlendDuration = 0.12f;
     }
 
     [Serializable]
@@ -255,6 +271,23 @@ namespace Vrc.SpsSocketTug
         [Tooltip("轮盘调到 100% 时该形态键达到的最大权重（0~100）。")]
         [Range(0f, 100f)]
         public float wrapWheelMaxWeight = 100f;
+
+        [Header("游戏内手动摆拍拉扯轮盘 + 一键复位")]
+        [Tooltip("生成 0~100% 手动拉扯轮盘与「拉扯复位」按钮，用于摆 Pose 拍照；轮盘 > 0 时屏蔽 SPS 自动触发，归零后立即恢复 SPS 触发。")]
+        public bool enableManualPullWheel = false;
+
+        [Tooltip("手动摆拍拉扯轮盘参数名（Float，占用 8 bits）。")]
+        public string manualPullWheelParameter = "SPS_Tug_ManualPull";
+
+        [Tooltip("复位按钮的本地参数名（Bool，Local-Only 占 0 bit 同步内存）；留空则自动使用「轮盘参数名 + _Reset」。")]
+        public string manualPullResetParameter = "";
+
+        public string GetManualPullResetParameter()
+        {
+            if (!string.IsNullOrWhiteSpace(manualPullResetParameter)) return manualPullResetParameter.Trim();
+            var baseName = string.IsNullOrWhiteSpace(manualPullWheelParameter) ? "SPS_Tug_ManualPull" : manualPullWheelParameter.Trim();
+            return baseName + "_Reset";
+        }
 
         // 以下字段已弃用，仅保留序列化兼容性（运行时不再读取）
         [HideInInspector] public bool enablePreTugBlendShape = false;

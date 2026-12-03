@@ -24,6 +24,8 @@ namespace Vrc.SpsSocketTug.Editor.Tests
         private const string FixShapeName = "Lip_Fix_Extra";
         private const string ToggleParam = "SPS_Tug_Enable";
         private const string WheelParam = "SPS_Tug_PlugFit";
+        private const string ManualParam = "SPS_Tug_ManualPull";
+        private const string ManualResetParam = "SPS_Tug_ManualPull_Reset";
 
 #if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run Wrap & Radial Wheel Test", priority = 209)]
@@ -99,6 +101,10 @@ namespace Vrc.SpsSocketTug.Editor.Tests
                 tug.blendShapes.wrapWheelDefaultValue = 0.5f;
                 tug.blendShapes.wrapWheelMaxWeight = 85f;
 
+                tug.blendShapes.enableManualPullWheel = true;
+                tug.blendShapes.manualPullWheelParameter = ManualParam;
+                tug.blendShapes.manualPullResetParameter = ManualResetParam;
+
                 tug.blendShapes.extraBlendShapes.Add(new SpsTugExtraBlendShape
                 {
                     blendShapeName = FixShapeName,
@@ -141,6 +147,22 @@ namespace Vrc.SpsSocketTug.Editor.Tests
                         {
                             failures.Add("Tug/Pull Latched 应保持纯粹 1D BlendTree，不受轮盘影响");
                         }
+
+                        if (!states.Any(s => s.name == "InternalDrag"))
+                        {
+                            failures.Add("Tug/Pull 层缺少 InternalDrag 状态");
+                        }
+
+                        if (!states.Any(s => s.name == "ManualPose"))
+                        {
+                            failures.Add("Tug/Pull 层缺少 ManualPose 状态");
+                        }
+                    }
+
+                    var resetLayer = fx.layers.FirstOrDefault(l => l.name != null && l.name.Contains("ManualReset"));
+                    if (resetLayer == null)
+                    {
+                        failures.Add("缺少 Tug/ManualReset 复位层");
                     }
 
                     var fitLayer = fx.layers.FirstOrDefault(l => l.name != null && l.name.Contains("PlugFit"));
@@ -176,7 +198,24 @@ namespace Vrc.SpsSocketTug.Editor.Tests
                                 c.subParameters != null && c.subParameters.Any(sp => sp != null && sp.name == WheelParam))
                     .ToList();
 
-                sb.AppendLine($"menuControls: toggle={toggleControls.Count}, radial={radialControls.Count}");
+                var manualRadialControls = allControls
+                    .Where(c => c != null && c.type == VRCExpressionsMenu.Control.ControlType.RadialPuppet &&
+                                c.subParameters != null && c.subParameters.Any(sp => sp != null && sp.name == ManualParam))
+                    .ToList();
+                var resetButtonControls = allControls
+                    .Where(c => c != null && c.type == VRCExpressionsMenu.Control.ControlType.Button &&
+                                c.parameter != null && c.parameter.name == ManualResetParam)
+                    .ToList();
+
+                sb.AppendLine($"menuControls: toggle={toggleControls.Count}, radial={radialControls.Count}, manualRadial={manualRadialControls.Count}, resetBtn={resetButtonControls.Count}");
+                if (manualRadialControls.Count == 0)
+                {
+                    failures.Add("构建后表达式菜单中未找到手动拉扯 RadialPuppet 控件（" + ManualParam + "）");
+                }
+                if (resetButtonControls.Count == 0)
+                {
+                    failures.Add("构建后表达式菜单中未找到拉扯复位 Button 控件（" + ManualResetParam + "）");
+                }
                 if (toggleControls.Count == 0)
                 {
                     failures.Add("构建后表达式菜单中未找到总开关 Toggle（" + ToggleParam + "）");

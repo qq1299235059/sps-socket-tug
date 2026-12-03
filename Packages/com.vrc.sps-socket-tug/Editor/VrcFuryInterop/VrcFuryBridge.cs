@@ -73,8 +73,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             // 速度平滑：VRCFury 的 FullController.smoothedPrms 会生成一个平滑副本，
             // 并把本控制器内对该参数的**读取**改写成平滑值（includeWrites=false），
-            // 正好就是 velocitySmoothing 想要的效果，因此无需在 Animator 里做 EMA 算术。
-            if (inst.Dynamics.enableVelocityFriction)
+            // 正好就是 velocitySmoothing 与内部抽拔强粘连想要的效果，无需在 Animator 里做 EMA 算术。
+            if (inst.Dynamics.enableVelocityFriction || inst.Dynamics.enableInternalDrag)
             {
                 TryAddVelocitySmoothing(bridgeGo, SpsTugConstants.ParamVelocity, inst.Dynamics.velocitySmoothing);
             }
@@ -162,7 +162,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         {
             var hasToggle = bs.enableSystemToggle && !string.IsNullOrEmpty(bs.systemToggleParameter);
             var hasWheel = bs.enableWrapWheel && !string.IsNullOrEmpty(bs.wrapWheelParameter) && !string.IsNullOrEmpty(bs.preTugBlendShapeName);
-            if (!hasToggle && !hasWheel) return;
+            var hasManualWheel = bs.enableManualPullWheel && !string.IsNullOrEmpty(bs.manualPullWheelParameter);
+            if (!hasToggle && !hasWheel && !hasManualWheel) return;
 
             try
             {
@@ -183,7 +184,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
-                        name = hasWheel ? "拉扯开关" : "SPS 拉扯开关",
+                        name = (hasWheel || hasManualWheel) ? "拉扯开关" : "SPS 拉扯开关",
                         type = VRCExpressionsMenu.Control.ControlType.Toggle,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = bs.systemToggleParameter },
                         value = 1f
@@ -204,7 +205,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
-                        name = "Plug 粗细适配",
+                        name = "半径调节",
                         type = VRCExpressionsMenu.Control.ControlType.RadialPuppet,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = string.Empty },
                         value = 1f,
@@ -212,6 +213,54 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                         {
                             new VRCExpressionsMenu.Control.Parameter { name = bs.wrapWheelParameter }
                         }
+                    });
+                }
+
+                if (hasManualWheel)
+                {
+                    var manualParam = bs.manualPullWheelParameter.Trim();
+                    var resetParam = bs.GetManualPullResetParameter();
+
+                    fullController.AddGlobalParam(manualParam);
+                    fullController.AddGlobalParam(resetParam);
+
+                    paramList.Add(new VRCExpressionParameters.Parameter
+                    {
+                        name = manualParam,
+                        valueType = VRCExpressionParameters.ValueType.Float,
+                        defaultValue = 0f,
+                        saved = false,
+                        networkSynced = true
+                    });
+
+                    // 复位按钮使用 Local-Only Bool（占 0 bit 同步内存），按下瞬间经 VRCAvatarParameterDriver 把 manualParam 归零并同步
+                    paramList.Add(new VRCExpressionParameters.Parameter
+                    {
+                        name = resetParam,
+                        valueType = VRCExpressionParameters.ValueType.Bool,
+                        defaultValue = 0f,
+                        saved = false,
+                        networkSynced = false
+                    });
+
+                    controlList.Add(new VRCExpressionsMenu.Control
+                    {
+                        name = "手动拉扯",
+                        type = VRCExpressionsMenu.Control.ControlType.RadialPuppet,
+                        parameter = new VRCExpressionsMenu.Control.Parameter { name = string.Empty },
+                        value = 1f,
+                        subParameters = new[]
+                        {
+                            new VRCExpressionsMenu.Control.Parameter { name = manualParam }
+                        }
+                    });
+
+                    controlList.Add(new VRCExpressionsMenu.Control
+                    {
+                        name = "拉扯复位",
+                        type = VRCExpressionsMenu.Control.ControlType.Button,
+                        parameter = new VRCExpressionsMenu.Control.Parameter { name = resetParam },
+                        value = 1f
                     });
                 }
 
@@ -254,7 +303,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
                 Debug.Log("[SPS Socket Tug] 已生成游戏内菜单（" + (installedByMa ? "Modular Avatar" : "VRCFury") + "）：" +
                           (hasToggle ? $"总开关({bs.systemToggleParameter}) " : "") +
-                          (hasWheel ? $"Plug粗细轮盘({bs.wrapWheelParameter})" : ""));
+                          (hasWheel ? $"半径轮盘({bs.wrapWheelParameter}) " : "") +
+                          (hasManualWheel ? $"手动摆拍轮盘({bs.manualPullWheelParameter}) + 复位({bs.GetManualPullResetParameter()})" : ""));
             }
             catch (Exception e)
             {
@@ -302,7 +352,14 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     var itemGo = new GameObject(ctrl.name);
                     itemGo.transform.SetParent(bridgeGo.transform, false);
                     var itemComp = itemGo.AddComponent(menuItemType);
-                    ConfigureMaDirectControlItem(itemComp, ctrl);
+                    var ctrlParamName = ctrl.type == VRCExpressionsMenu.Control.ControlType.RadialPuppet &&
+                                        ctrl.subParameters != null && ctrl.subParameters.Length > 0
+                        ? ctrl.subParameters[0]?.name
+                        : ctrl.parameter?.name;
+                    var matched = paramList.FirstOrDefault(p => p != null && p.name == ctrlParamName);
+                    var synced = matched != null ? matched.networkSynced : true;
+                    var saved = matched != null ? matched.saved : true;
+                    ConfigureMaDirectControlItem(itemComp, ctrl, synced, saved);
                 }
 
                 return true;
@@ -404,13 +461,13 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             SetFieldOrProp(t, itemComp, "isSaved", true, flags);
         }
 
-        private static void ConfigureMaDirectControlItem(Component itemComp, VRCExpressionsMenu.Control ctrl)
+        private static void ConfigureMaDirectControlItem(Component itemComp, VRCExpressionsMenu.Control ctrl, bool isSynced, bool isSaved)
         {
             var t = itemComp.GetType();
             var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
             SetFieldOrProp(t, itemComp, "Control", ctrl, flags);
-            SetFieldOrProp(t, itemComp, "isSynced", true, flags);
-            SetFieldOrProp(t, itemComp, "isSaved", true, flags);
+            SetFieldOrProp(t, itemComp, "isSynced", isSynced, flags);
+            SetFieldOrProp(t, itemComp, "isSaved", isSaved, flags);
         }
 
         private static void SetFieldOrProp(Type t, object target, string name, object value, BindingFlags flags)

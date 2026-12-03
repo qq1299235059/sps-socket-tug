@@ -58,6 +58,10 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             src.geometry.falloffPower = 2.15f;
             src.geometry.invertOutwardAxis = true;
 
+            src.dynamics.enableInternalDrag = true;
+            src.dynamics.internalDragStrength = 0.82f;
+            src.dynamics.internalDragTriggerVelocity = 0.035f;
+            src.dynamics.internalDragBlendDuration = 0.16f;
             src.dynamics.enableVelocityFriction = false;
             src.dynamics.pushInStrength = 0.48f;
             src.dynamics.velocityPullBoost = 0.022f;
@@ -80,6 +84,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             src.blendShapes.systemToggleParameter = "Custom_Enable";
             src.blendShapes.systemToggleDefaultOn = false;
             src.blendShapes.menuFolderName = "自定义拉扯菜单";
+            src.blendShapes.enableManualPullWheel = true;
+            src.blendShapes.manualPullWheelParameter = "Custom_ManualPull";
+            src.blendShapes.manualPullResetParameter = "Custom_ManualReset";
             src.blendShapes.enableWrapWheel = true;
             src.blendShapes.wrapWheelParameter = "Custom_PlugFit";
             src.blendShapes.wrapWheelDefaultValue = 0.72f;
@@ -133,6 +140,10 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.AreEqual(0.022f, dst.geometry.snapReleaseDepth, 1e-5f);
             Assert.AreEqual(-0.042f, dst.geometry.latchEnterDepth, 1e-5f);
             Assert.IsTrue(dst.geometry.invertOutwardAxis);
+            Assert.IsTrue(dst.dynamics.enableInternalDrag);
+            Assert.AreEqual(0.82f, dst.dynamics.internalDragStrength, 1e-5f);
+            Assert.AreEqual(0.035f, dst.dynamics.internalDragTriggerVelocity, 1e-5f);
+            Assert.AreEqual(0.16f, dst.dynamics.internalDragBlendDuration, 1e-5f);
             Assert.IsFalse(dst.dynamics.enableVelocityFriction);
             Assert.AreEqual(0.44f, dst.dynamics.snapOvershootBounce, 1e-5f);
             Assert.AreEqual(14.5f, dst.tessellation.maxTessellationFactor, 1e-4f);
@@ -145,6 +156,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.AreEqual("Custom_Enable", dst.blendShapes.systemToggleParameter);
             Assert.IsFalse(dst.blendShapes.systemToggleDefaultOn);
             Assert.AreEqual("自定义拉扯菜单", dst.blendShapes.menuFolderName);
+            Assert.IsTrue(dst.blendShapes.enableManualPullWheel);
+            Assert.AreEqual("Custom_ManualPull", dst.blendShapes.manualPullWheelParameter);
+            Assert.AreEqual("Custom_ManualReset", dst.blendShapes.manualPullResetParameter);
             Assert.AreEqual("Custom_PlugFit", dst.blendShapes.wrapWheelParameter);
             Assert.AreEqual(0.72f, dst.blendShapes.wrapWheelDefaultValue, 1e-4f);
             Assert.AreEqual(0.25f, dst.blendShapes.plugFitMinPullScale, 1e-4f);

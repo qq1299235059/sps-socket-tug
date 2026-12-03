@@ -82,6 +82,10 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private CurveAndBounceDiagram _curvesDiagram;
         private Slider _slMaxPull, _slSnapRelease, _slPullStart, _slLatchEnter, _slFalloff;
         private Label _lbMaxPull, _lbSnapRelease, _lbPullStart, _lbLatchEnter, _lbFalloff;
+        private Toggle _tgInternalDrag;
+        private VisualElement _internalDragGroup;
+        private Slider _slInternalDragStrength, _slInternalDragVel, _slInternalDragBlend;
+        private Label _lbInternalDragStrength, _lbInternalDragVel, _lbInternalDragBlend;
         private Toggle _tgVelocityFriction;
         private VisualElement _velocityGroup;
         private Slider _slPushIn, _slVelBoost, _slVelSmooth, _slSnapDur, _slSnapBounce;
@@ -115,8 +119,10 @@ namespace Vrc.SpsSocketTug.Editor.UI
         // Tab 2: 菜单与适配
         private Toggle _tgSystemToggle, _tgSystemDefaultOn;
         private VisualElement _systemToggleBody;
-        private TextField _tfMenuFolder, _tfToggleParam, _tfWrapParam;
+        private TextField _tfMenuFolder, _tfToggleParam, _tfWrapParam, _tfManualParam, _tfManualResetParam;
         private ObjectField _ofMenuInstallTarget;
+        private Toggle _tgManualWheel;
+        private VisualElement _manualWheelBody;
         private Toggle _tgWrapWheel;
         private VisualElement _wrapWheelBody;
         private Button _preTugPickerBtn;
@@ -264,7 +270,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             var title = new Label("SPS Socket Tug");
             title.AddToClassList("sps-hero-title");
-            var ver = new Label("v1.1");
+            var ver = new Label("v1.2");
             ver.AddToClassList("sps-version-pill");
             titleGroup.Add(title);
             titleGroup.Add(ver);
@@ -756,8 +762,34 @@ namespace Vrc.SpsSocketTug.Editor.UI
             extraCard.Add(_extraListContainer);
             page.Add(extraCard);
 
-            // ---- 卡片 2：速度反馈与弹回 ----
-            var dynCard = CreateCard(T("速度反馈与弹回", "速度フィードバックと弾き戻し", "Velocity & Snap-Back", "속도 반응 및 반동"));
+            // ---- 卡片 2：内部粘连、速度反馈与弹回 ----
+            var dynCard = CreateCard(T("内部粘连、速度反馈与弹回", "内部粘着・速度・弾き戻し", "Internal Drag, Velocity & Snap", "내부 점착 · 속도 및 반동"));
+
+            _tgInternalDrag = CreateBoundToggle(
+                T("内部抽拔强粘连（深处往外拔即拉扯并保持）", "内部引き粘着（奥から引き始めで即座に引き保持）", "Internal Drag Hold (Pull Anytime When Pulling Out)", "내부 당김 점착 (깊은 곳에서 빼기 시작하면 즉시 유지)"),
+                T("Plug 在深处（例如 80% 深度）只要开始往外拔就立刻触发拉扯并持续保持，中途停顿也不会回落；推回内部、拉穿极限弹回或关闭总开关时释放", "挿入中（例：80%深度）でも外へ引き始めた瞬間に引き連れを発動し、止まっても維持します。押し戻し・限界突破・スイッチOFFで解除されます", "When inserted deep (e.g. 80%), pulling outward immediately engages and holds stretch even through pauses; releases on push-in, snap-back, or toggle OFF", "깊숙이 삽입된 상태(예: 80%)에서도 바깥으로 빼기 시작하면 즉시 당김이 유지되며 멈춰도 풀리지 않습니다. 다시 밀어 넣거나 한계 도달·스위치 OFF 시 해제됩니다"),
+                "dynamics.enableInternalDrag");
+            dynCard.Add(_tgInternalDrag);
+
+            _internalDragGroup = new VisualElement();
+            _internalDragGroup.style.marginTop = 4;
+            _internalDragGroup.Add(CreateBoundFloatSlider(
+                T("内部拉扯保持幅度", "内部引き保持強度", "Internal Drag Hold Strength", "내부 당김 유지 강도"),
+                T("在深处往外拔触发粘连时保持的最小拉扯百分比（继续往外拔接近极限时会平滑攀升至 100%）", "奥で引き始めた際に維持する最小引き割合（限界に近づくと滑らかに100%へ到達）", "Minimum stretch held during deep outward drag (smoothly ramps to 100% near snap limit)", "깊숙한 곳에서 당길 때 유지되는 최소 변형 비율 (한계에 가까워지면 100%까지 부드럽게 증가)"),
+                "dynamics.internalDragStrength", 0.1f, 1f, v => $"{v * 100f:F0}%", out _slInternalDragStrength, out _lbInternalDragStrength));
+            _internalDragGroup.Add(CreateBoundFloatSlider(
+                T("外拔触发灵敏度", "引き開始の速度閾値", "Pull-Out Trigger Speed", "당김 감지 속도 임계값"),
+                T("向外拔出速度超过该值即触发内部拉扯（越小越灵敏；往内回推速度超过其 75% 时释放）", "この速度以上で外へ引くと発動（小さいほど敏感。75%以上の速度で押し戻すと解除）", "Outward speed needed to trigger hold (lower = more sensitive; push-in at 75% releases)", "이 속도 이상으로 바깥으로 빼면 작동 (작을수록 민감, 75% 이상 속도로 다시 밀면 해제)"),
+                "dynamics.internalDragTriggerVelocity", 0.005f, 0.20f, v => $"{v:F3} m/s", out _slInternalDragVel, out _lbInternalDragVel));
+            _internalDragGroup.Add(CreateBoundFloatSlider(
+                T("拉出 / 推回过渡耗时", "引き・戻し遷移時間", "Drag Engage / Release Blend", "당김 · 해제 전환 시간"),
+                T("触发内部拉扯或推回释放时的平滑过渡时间", "内部引きの発動・押し戻し解除時のフェード時間", "Smooth blend duration when engaging or releasing internal drag", "내부 당김 시작 및 해제 시 부드러운 전환 시간"),
+                "dynamics.internalDragBlendDuration", 0.02f, 0.40f, SpsTugL10n.FormatSeconds, out _slInternalDragBlend, out _lbInternalDragBlend));
+            dynCard.Add(_internalDragGroup);
+
+            var divDrag = new VisualElement();
+            divDrag.AddToClassList("sps-divider");
+            dynCard.Add(divDrag);
 
             _tgVelocityFriction = CreateBoundToggle(
                 T("推入微陷 & 快拔加速", "押し込み凹み & 素早い引き加算", "Push-In Dip & Fast-Pull Boost", "삽입 오목 및 빠른 당김 가속"),
@@ -931,16 +963,52 @@ namespace Vrc.SpsSocketTug.Editor.UI
             {
                 if (!_suppressCallbacks) ApplyStringToAll("blendShapes.systemToggleParameter", evt.newValue);
             });
-            _tfWrapParam = new TextField(T("粗细轮盘参数名 (8 bits)", "太さラジアルパラメータ (8 bits)", "Plug Fit Param (8 bits)", "굵기 래디얼 파라미터 (8 bits)"));
+            _tfWrapParam = new TextField(T("半径轮盘参数名 (8 bits)", "半径ラジアルパラメータ (8 bits)", "Radius Radial Param (8 bits)", "반경 래디얼 파라미터 (8 bits)"));
+            _tfWrapParam.style.marginBottom = 4;
             _tfWrapParam.RegisterValueChangedCallback(evt =>
             {
                 if (!_suppressCallbacks) ApplyStringToAll("blendShapes.wrapWheelParameter", evt.newValue);
             });
+            _tfManualParam = new TextField(T("手动摆拍轮盘参数名 (8 bits)", "手動ポーズラジアル (8 bits)", "Manual Pull Radial (8 bits)", "수동 포즈 래디얼 (8 bits)"));
+            _tfManualParam.style.marginBottom = 4;
+            _tfManualParam.RegisterValueChangedCallback(evt =>
+            {
+                if (!_suppressCallbacks) ApplyStringToAll("blendShapes.manualPullWheelParameter", evt.newValue);
+            });
+            _tfManualResetParam = new TextField(T("复位按钮参数名 (本地 0 bit，留空自动)", "リセットボタン (ローカル0bit・空欄自動)", "Reset Button Param (Local 0 bit, blank=auto)", "리셋 버튼 파라미터 (로컬 0 bit, 공란 자동)"));
+            _tfManualResetParam.RegisterValueChangedCallback(evt =>
+            {
+                if (!_suppressCallbacks) ApplyStringToAll("blendShapes.manualPullResetParameter", evt.newValue);
+            });
             paramFold.Add(_tfToggleParam);
             paramFold.Add(_tfWrapParam);
+            paramFold.Add(_tfManualParam);
+            paramFold.Add(_tfManualResetParam);
             sysCard.Add(paramFold);
 
             page.Add(sysCard);
+
+            // ---- 卡片 1b：手动摆拍拉扯轮盘 + 一键复位 ----
+            var manualCard = CreateCard(T("手动摆拍拉扯轮盘", "手動ポーズ・撮影ラジアル", "Manual Pose Pull Radial", "수동 포즈 당김 래디얼"));
+
+            _tgManualWheel = CreateBoundToggle(
+                T("启用手动摆拍轮盘 + 复位按钮", "手動引きラジアル + リセットボタンを有効化", "Enable Manual Pull Radial + Reset Button", "수동 당김 래디얼 + 리셋 버튼 활성화"),
+                T("在游戏内生成 0~100%「手动拉扯」轮盘与「拉扯复位」按钮，用于固定拉扯姿势拍照。轮盘 > 0% 时屏蔽 SPS 触发；归零或按下复位后立即恢复 SPS 触发", "0〜100%の「手動引き」ラジアルと「リセット」ボタンを追加します。ラジアル > 0% の間は SPS 発動を完全ブロックし、0 に戻すかリセットで即復帰します", "Adds a 0–100% Manual Pull radial & instant Reset button for posing/photos. Locks out SPS while > 0%; resumes SPS immediately when reset to 0", "포즈·촬영용 0~100% 수동 당김 래디얼과 즉시 리셋 버튼을 추가합니다. 래디얼이 0%보다 크면 SPS 작동을 차단하고, 0으로 복귀 시 즉시 SPS가 재개됩니다"),
+                "blendShapes.enableManualPullWheel");
+            manualCard.Add(_tgManualWheel);
+
+            _manualWheelBody = new VisualElement();
+            _manualWheelBody.style.marginTop = 6;
+            var manualHint = new Label(T(
+                "• 轮盘 > 0% 时立即固定拉扯进度（同步驱动所有联动形态键）并屏蔽 SPS 自动触发。\n• 按下「拉扯复位」按钮（本地参数，占 0 bit 同步）立即将轮盘归零并恢复 SPS 触发。",
+                "• ラジアル > 0% で引き姿勢（連動シェイプキー含む）を固定し、SPS 自動発動をブロックします。\n• 「リセット」ボタン（ローカル専用 0 bit）を押すと即座に 0 へ戻り、SPS 発動が再開します。",
+                "• While > 0%, freezes pull progress (including linked BlendShapes) and blocks all SPS triggers.\n• Pressing the Reset Button (0 synced bits) immediately zeros the radial and resumes SPS.",
+                "• 래디얼 > 0% 상태에서는 당김 진행도(연동 블렌드셰이프 포함)를 고정하고 SPS 자동 작동을 차단합니다.\n• 리셋 버튼(로컬 0 bit)을 누르면 즉시 0%로 초기화되며 SPS 작동이 재개됩니다."));
+            manualHint.AddToClassList("sps-hint-badge");
+            _manualWheelBody.Add(manualHint);
+            manualCard.Add(_manualWheelBody);
+
+            page.Add(manualCard);
 
             // ---- 卡片 2：半径调节轮盘（纯单形态键绑定） ----
             var wheelCard = CreateCard(T("半径调节轮盘", "半径調整ラジアル", "Radius BlendShape Radial", "반경 조절 래디얼"));
@@ -1228,6 +1296,12 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 SetSlider(_slLatchEnter, _lbLatchEnter, geo.latchEnterDepth, v => $"{v * 1000f:F1} mm");
                 SetSlider(_slFalloff, _lbFalloff, geo.falloffPower, v => $"{v:F2}");
 
+                _tgInternalDrag.SetValueWithoutNotify(dyn.enableInternalDrag);
+                _internalDragGroup.EnableInClassList("sps-hidden", !dyn.enableInternalDrag);
+                SetSlider(_slInternalDragStrength, _lbInternalDragStrength, dyn.internalDragStrength, v => $"{v * 100f:F0}%");
+                SetSlider(_slInternalDragVel, _lbInternalDragVel, dyn.internalDragTriggerVelocity, v => $"{v:F3} m/s");
+                SetSlider(_slInternalDragBlend, _lbInternalDragBlend, dyn.internalDragBlendDuration, SpsTugL10n.FormatSeconds);
+
                 _tgVelocityFriction.SetValueWithoutNotify(dyn.enableVelocityFriction);
                 _velocityGroup.EnableInClassList("sps-hidden", !dyn.enableVelocityFriction);
                 SetSlider(_slPushIn, _lbPushIn, dyn.pushInStrength, v => $"{v * 100f:F0}%");
@@ -1257,6 +1331,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 _ofMenuInstallTarget.SetValueWithoutNotify(bs.menuInstallTarget);
                 _tfToggleParam.SetValueWithoutNotify(bs.systemToggleParameter ?? string.Empty);
                 _tfWrapParam.SetValueWithoutNotify(bs.wrapWheelParameter ?? string.Empty);
+                _tfManualParam.SetValueWithoutNotify(bs.manualPullWheelParameter ?? string.Empty);
+                _tfManualResetParam.SetValueWithoutNotify(bs.manualPullResetParameter ?? string.Empty);
+
+                _tgManualWheel.SetValueWithoutNotify(bs.enableManualPullWheel);
+                _manualWheelBody.EnableInClassList("sps-hidden", !bs.enableManualPullWheel);
 
                 _tgWrapWheel.SetValueWithoutNotify(bs.enableWrapWheel);
                 _wrapWheelBody.EnableInClassList("sps-hidden", !bs.enableWrapWheel);

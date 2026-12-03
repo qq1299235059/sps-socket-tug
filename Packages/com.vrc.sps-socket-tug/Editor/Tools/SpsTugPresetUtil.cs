@@ -67,6 +67,10 @@ namespace Vrc.SpsSocketTug.Editor.Tools
             public bool plugFitScalePull = true;
             public float plugFitMinPullScale = 0.35f;
 
+            public bool enableManualPullWheel;
+            public string manualPullWheelParameter = "SPS_Tug_ManualPull";
+            public string manualPullResetParameter = string.Empty;
+
             public List<PresetExtraBlendShapeDto> extraBlendShapes = new List<PresetExtraBlendShapeDto>();
         }
 
@@ -339,7 +343,10 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                 wrapWheelDefaultValue = bs.wrapWheelDefaultValue,
                 wrapWheelMaxWeight = bs.wrapWheelMaxWeight,
                 plugFitScalePull = bs.plugFitScalePull,
-                plugFitMinPullScale = bs.plugFitMinPullScale
+                plugFitMinPullScale = bs.plugFitMinPullScale,
+                enableManualPullWheel = bs.enableManualPullWheel,
+                manualPullWheelParameter = bs.manualPullWheelParameter ?? "SPS_Tug_ManualPull",
+                manualPullResetParameter = bs.manualPullResetParameter ?? string.Empty
             };
 
             if (bs.extraBlendShapes != null)
@@ -440,6 +447,9 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                 bs.wrapWheelMaxWeight = src.wrapWheelMaxWeight;
                 bs.plugFitScalePull = src.plugFitScalePull;
                 bs.plugFitMinPullScale = src.plugFitMinPullScale;
+                bs.enableManualPullWheel = src.enableManualPullWheel;
+                bs.manualPullWheelParameter = string.IsNullOrEmpty(src.manualPullWheelParameter) ? "SPS_Tug_ManualPull" : src.manualPullWheelParameter;
+                bs.manualPullResetParameter = src.manualPullResetParameter ?? string.Empty;
                 // 保留目标角色本地的 menuInstallTarget 引用
 
                 var avatarRoot = SpsTugUiUtil.FindAvatarRoot(comp.gameObject);

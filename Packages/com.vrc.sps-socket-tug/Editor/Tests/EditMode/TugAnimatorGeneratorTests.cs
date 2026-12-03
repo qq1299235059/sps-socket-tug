@@ -3,6 +3,8 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using VRC.SDK3.Avatars.Components;
+using VRC.SDKBase;
 using Vrc.SpsSocketTug.Editor.Core;
 using Vrc.SpsSocketTug.Editor.VrcFuryInterop;
 
@@ -82,7 +84,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var states = layer.stateMachine.states.Select(s => s.state).ToArray();
             CollectionAssert.AreEquivalent(
-                new[] { "Idle", "Latched", "SnapBounce" },
+                new[] { "Idle", "Latched", "InternalDrag", "SnapBounce" },
                 states.Select(s => s.name).ToArray());
 
             var idle = states.First(s => s.name == "Idle");
@@ -363,6 +365,129 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.IsNotNull(tree);
             Assert.AreEqual(0.018f, tree.children[tree.children.Length - 1].threshold, 1e-5f,
                 "Latched BlendTree 满拉终点应与 ReleaseDepth 严格一致，消除满拉不回弹死区");
+        }
+
+        [Test]
+        public void InternalDrag_TriggersOnOutwardVelocityAndHoldsFloorUntilPushBackOrSnap()
+        {
+            var instance = CreateInstance(SpsTugTargetKind.BlendShape, out var controller);
+            var comp = _avatarRoot.AddComponent<SpsSocketTugComponent>();
+            comp.dynamics.enableInternalDrag = true;
+            comp.dynamics.internalDragStrength = 0.75f;
+            comp.dynamics.internalDragTriggerVelocity = 0.02f;
+            comp.dynamics.internalDragBlendDuration = 0.12f;
+            instance.Component = comp;
+
+            TugAnimatorGenerator.Build(controller, instance);
+
+            var states = controller.layers[0].stateMachine.states.Select(s => s.state).ToArray();
+            var latched = states.First(s => s.name == "Latched");
+            var drag = states.FirstOrDefault(s => s.name == "InternalDrag");
+            var snap = states.First(s => s.name == "SnapBounce");
+            Assert.IsNotNull(drag, "开启内部抽拔粘连后必须生成 InternalDrag 状态");
+
+            var toDrag = latched.transitions.FirstOrDefault(t => t.destinationState == drag);
+            Assert.IsNotNull(toDrag, "Latched 必须可按外拔速度进入 InternalDrag");
+            Assert.IsTrue(toDrag.conditions.Any(c =>
+                c.parameter == SpsTugConstants.ParamVelocity &&
+                c.mode == AnimatorConditionMode.Greater &&
+                Mathf.Abs(c.threshold - 0.02f) < 1e-5f));
+
+            var dragBack = drag.transitions.FirstOrDefault(t => t.destinationState == latched);
+            Assert.IsNotNull(dragBack, "往内推回时应能从 InternalDrag 回到 Latched");
+            Assert.IsTrue(dragBack.conditions.Any(c =>
+                c.parameter == SpsTugConstants.ParamVelocity &&
+                c.mode == AnimatorConditionMode.Less &&
+                c.threshold < 0f));
+
+            var dragSnap = drag.transitions.FirstOrDefault(t => t.destinationState == snap);
+            Assert.IsNotNull(dragSnap, "拉穿极限时应能直接从 InternalDrag 脱钩回弹");
+
+            var dragTree = drag.motion as BlendTree;
+            Assert.IsNotNull(dragTree, "InternalDrag 应为 1D Depth BlendTree");
+            var bsBinding = EditorCurveBinding.FloatCurve(instance.Binding.RendererPath, typeof(SkinnedMeshRenderer),
+                "blendShape." + instance.Binding.BlendShapeName);
+            var firstClip = dragTree.children[0].motion as AnimationClip;
+            var lastClip = dragTree.children[dragTree.children.Length - 1].motion as AnimationClip;
+            Assert.AreEqual(75f, AnimationUtility.GetEditorCurve(firstClip, bsBinding).keys[0].value, 1e-3f,
+                "深处往外拔触发粘连时应立刻保持 75% 拉扯幅度");
+            Assert.AreEqual(100f, AnimationUtility.GetEditorCurve(lastClip, bsBinding).keys[0].value, 1e-3f,
+                "继续拉至极限时应平滑攀升至 100%");
+
+            // 关闭开关时不应生成 InternalDrag 状态
+            var disabledInst = CreateInstance(SpsTugTargetKind.BlendShape, out var disabledCtrl);
+            comp.dynamics.enableInternalDrag = false;
+            disabledInst.Component = comp;
+            TugAnimatorGenerator.Build(disabledCtrl, disabledInst);
+            var disabledNames = disabledCtrl.layers[0].stateMachine.states.Select(s => s.state.name).ToArray();
+            CollectionAssert.DoesNotContain(disabledNames, "InternalDrag");
+        }
+
+        [Test]
+        public void ManualPullWheel_LocksOutSpsAndResetsViaLocalParameterDriver()
+        {
+            var instance = CreateInstance(SpsTugTargetKind.MaterialProperties, out var controller);
+            instance.BlendShapeSettings = new SpsTugBlendShapeSettings
+            {
+                enableManualPullWheel = true,
+                manualPullWheelParameter = "SPS_Tug_ManualPull",
+                manualPullResetParameter = "SPS_Tug_ManualPull_Reset"
+            };
+
+            TugAnimatorGenerator.Build(controller, instance);
+
+            // 1. Tug/Pull：包含 ManualPose 且所有 SPS 触发入口被 manualParam < 0.005 门控
+            var pullLayer = controller.layers.First(l => l.name == "Tug/Pull");
+            var states = pullLayer.stateMachine.states.Select(s => s.state).ToArray();
+            var idle = states.First(s => s.name == "Idle");
+            var latched = states.First(s => s.name == "Latched");
+            var drag = states.First(s => s.name == "InternalDrag");
+            var snap = states.First(s => s.name == "SnapBounce");
+            var manual = states.FirstOrDefault(s => s.name == "ManualPose");
+            Assert.IsNotNull(manual, "启用手动摆拍轮盘必须生成 ManualPose 状态");
+
+            var idleToLatched = idle.transitions.First(t => t.destinationState == latched);
+            Assert.IsTrue(idleToLatched.conditions.Any(c =>
+                c.parameter == "SPS_Tug_ManualPull" &&
+                c.mode == AnimatorConditionMode.Less &&
+                Mathf.Abs(c.threshold - TugAnimatorGenerator.ManualWheelActiveThreshold) < 1e-5f),
+                "轮盘开启时 Idle -> Latched 必须被屏蔽，防止 SPS 触发");
+
+            var snapToLatched = snap.transitions.First(t => t.destinationState == latched);
+            Assert.IsTrue(snapToLatched.conditions.Any(c =>
+                c.parameter == "SPS_Tug_ManualPull" && c.mode == AnimatorConditionMode.Less),
+                "轮盘开启时 SnapBounce -> Latched 重插通道也必须被屏蔽");
+
+            Assert.IsTrue(idle.transitions.Any(t => t.destinationState == manual &&
+                t.conditions.Any(c => c.parameter == "SPS_Tug_ManualPull" && c.mode == AnimatorConditionMode.Greater)));
+            Assert.IsTrue(latched.transitions.Any(t => t.destinationState == manual));
+            Assert.IsTrue(drag.transitions.Any(t => t.destinationState == manual));
+            Assert.IsTrue(snap.transitions.Any(t => t.destinationState == manual));
+
+            var manualToIdle = manual.transitions.FirstOrDefault(t => t.destinationState == idle);
+            Assert.IsNotNull(manualToIdle, "轮盘归零后必须回到 Idle 重新允许 SPS 触发");
+            Assert.IsTrue(manualToIdle.conditions.Any(c =>
+                c.parameter == "SPS_Tug_ManualPull" && c.mode == AnimatorConditionMode.Less));
+            Assert.IsFalse(manual.transitions.Any(t => t.destinationState == latched || t.destinationState == drag),
+                "ManualPose 期间绝不能被 SPS 参数抢占");
+
+            // 2. 路径 A Tug/Dynamic 必须带 ManualFreeze 冻结态
+            var dynLayer = controller.layers.First(l => l.name == "Tug/Dynamic");
+            var dynStates = dynLayer.stateMachine.states.Select(s => s.state).ToArray();
+            Assert.IsTrue(dynStates.Any(s => s.name == "ManualFreeze"), "路径 A 在手动摆拍期间必须冻结 Dynamic 层");
+
+            // 3. Tug/ManualReset 层必须挂载 localOnly VRCAvatarParameterDriver 将轮盘清零
+            var resetLayer = controller.layers.FirstOrDefault(l => l.name == "Tug/ManualReset");
+            Assert.IsNotNull(resetLayer, "必须生成 Tug/ManualReset 复位层");
+            var doReset = resetLayer.stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == "DoReset");
+            Assert.IsNotNull(doReset);
+            var driver = doReset.behaviours.OfType<VRCAvatarParameterDriver>().FirstOrDefault();
+            Assert.IsNotNull(driver, "DoReset 状态必须挂载 VRCAvatarParameterDriver");
+            Assert.IsTrue(driver.localOnly, "复位驱动必须为 localOnly，配合本地 0-bit Button 同步归零");
+            Assert.IsTrue(driver.parameters.Any(p =>
+                p.name == "SPS_Tug_ManualPull" &&
+                p.type == VRC_AvatarParameterDriver.ChangeType.Set &&
+                Mathf.Abs(p.value) < 1e-5f));
         }
     }
 }
