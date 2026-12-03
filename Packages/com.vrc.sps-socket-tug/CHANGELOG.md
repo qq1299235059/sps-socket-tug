@@ -12,6 +12,17 @@
 
 ---
 
+## [1.1.2] — 修复预细分网格覆盖与第三方孤立 Mesh 的 GPU 顶点步长崩溃
+
+### Fixed
+
+- **修复 `SkinnedMeshRenderer: Rendering stopped because the data for mesh ... does not match the expected mesh data size and vertex stride` / `CopyBuffer()` 报错导致网格消失**：
+  - [SpsTugPreSubdivideUtil.cs] 废弃对已加载 GPU 缓冲的 `Mesh` 资产调用 `EditorUtility.CopySerialized`（顶点数变化后会遗留旧 DX11 顶点缓冲与蒙皮 `ComputeBuffer` 导致停渲）；改为先解绑 `SkinnedMeshRenderer.sharedMesh`、删除旧资产后以 `AssetDatabase.CreateAsset` 写入全新网格资产并重新绑定，同时无损保留渲染器上已设置的形态键权重，并统一资产名与文件名消除导入告警；
+  - [ConformalMeshSubdivider.cs] 在写回细分拓扑前执行 `mesh.Clear(false)` 彻底重置顶点流布局，按实际维度（2D / 3D / 4D）保真插值 UV0~UV7、完整恢复 `bindposes` 并调用 `UploadMeshData(false)`，兼容第三方形态键修复插件（如 Avatar Blink Fix 等）导出的孤立 `.asset` 网格；
+  - 新增 `PreSubdivideAssetOverwriteTests` 回归测试覆盖孤立蒙皮网格的二次不同顶点数覆盖流程。
+
+---
+
 ## [1.1.1] — 半径调节轮盘彻底精简为「纯单形态键绑定」
 
 ### Changed

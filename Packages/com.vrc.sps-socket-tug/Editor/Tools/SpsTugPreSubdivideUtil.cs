@@ -98,38 +98,47 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                 var avatarRoot = UI.SpsTugUiUtil.FindAvatarRoot(comp.gameObject);
                 var prefix = Sanitize(avatarRoot != null ? avatarRoot.name : comp.gameObject.name);
                 var meshBase = Sanitize(sourceMesh.name);
-                var assetPath = $"{OutputFolder}/{prefix}_{meshBase}_SubdivL{levels}.asset";
+                var assetBaseName = $"{prefix}_{meshBase}_SubdivL{levels}";
+                var assetPath = $"{OutputFolder}/{assetBaseName}.asset";
 
-                subdivided.name = $"{sourceMesh.name}_SubdivL{levels}";
+                // 资产名与文件名严格保持一致，避免 Unity 导入告警
+                subdivided.name = assetBaseName;
 
-                var existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
-                Mesh finalAsset;
-                if (existing != null)
-                {
-                    EditorUtility.CopySerialized(subdivided, existing);
-                    EditorUtility.SetDirty(existing);
-                    UnityEngine.Object.DestroyImmediate(subdivided);
-                    finalAsset = existing;
-                }
-                else
-                {
-                    AssetDatabase.CreateAsset(subdivided, assetPath);
-                    finalAsset = subdivided;
-                }
+                // 记录当前 SkinnedMeshRenderer 上已调好的形态键权重，换网格后无损还原
+                var savedWeights = CaptureBlendShapeWeights(smr);
 
-                AssetDatabase.SaveAssets();
-                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
-                finalAsset = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath) ?? finalAsset;
-
+                // 关键修复：绝对不能对已加载 GPU 缓冲的 Mesh 资产调用 EditorUtility.CopySerialized！
+                // CopySerialized 不会重建 DX11 原生顶点缓冲与 SkinnedMeshRenderer 的 GPU 蒙皮 ComputeBuffer，
+                // 在顶点数变化后会触发 CopyBuffer() 大小不匹配与 "does not match the expected mesh data size and vertex stride" 导致网格消失。
+                // 先从渲染器解绑旧网格并删除旧资产，再 CreateAsset 创建全新资产即可保证 GPU 缓冲与步长 100% 一致。
                 Undo.IncrementCurrentGroup();
                 Undo.SetCurrentGroupName("SPS 提前生成预细分网格");
                 Undo.RecordObject(smr, "替换预细分网格");
                 Undo.RecordObject(comp, "记录预细分网格引用");
 
+                var existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+                if (existing != null)
+                {
+                    if (smr.sharedMesh == existing)
+                    {
+                        smr.sharedMesh = null;
+                    }
+                    AssetDatabase.DeleteAsset(assetPath);
+                }
+
+                subdivided.UploadMeshData(false);
+                AssetDatabase.CreateAsset(subdivided, assetPath);
+                AssetDatabase.SaveAssets();
+                var finalAsset = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath) ?? subdivided;
+
                 tess.preSubdividedOriginalMesh = sourceMesh;
                 tess.preSubdividedMeshAsset = finalAsset;
                 tess.buildTimeSubdivLevels = 0; // 已提前细分，构建期无需重复计算
+
+                // 先置空再赋值，强制 SkinnedMeshRenderer 重建 GPU 蒙皮缓冲区与顶点步长
+                smr.sharedMesh = null;
                 smr.sharedMesh = finalAsset;
+                RestoreBlendShapeWeights(smr, savedWeights);
 
                 EditorUtility.SetDirty(smr);
                 EditorUtility.SetDirty(comp);
@@ -165,7 +174,10 @@ namespace Vrc.SpsSocketTug.Editor.Tools
             Undo.RecordObject(comp, "清除预细分网格引用");
 
             var orig = comp.tessellation.preSubdividedOriginalMesh;
+            var savedWeights = CaptureBlendShapeWeights(comp.targetMesh);
+            comp.targetMesh.sharedMesh = null;
             comp.targetMesh.sharedMesh = orig;
+            RestoreBlendShapeWeights(comp.targetMesh, savedWeights);
             comp.tessellation.preSubdividedMeshAsset = null;
             comp.tessellation.preSubdividedOriginalMesh = null;
 
@@ -175,6 +187,34 @@ namespace Vrc.SpsSocketTug.Editor.Tools
             summary = $"已还原原始网格「{orig.name}」（{orig.vertexCount:N0} 顶点）。";
             Debug.Log("[SPS Socket Tug] " + summary);
             return true;
+        }
+
+        private static System.Collections.Generic.Dictionary<string, float> CaptureBlendShapeWeights(SkinnedMeshRenderer smr)
+        {
+            var map = new System.Collections.Generic.Dictionary<string, float>(StringComparer.Ordinal);
+            if (smr == null || smr.sharedMesh == null) return map;
+            var mesh = smr.sharedMesh;
+            var count = mesh.blendShapeCount;
+            for (var i = 0; i < count; i++)
+            {
+                var w = smr.GetBlendShapeWeight(i);
+                if (Mathf.Abs(w) > 1e-4f)
+                {
+                    map[mesh.GetBlendShapeName(i)] = w;
+                }
+            }
+            return map;
+        }
+
+        private static void RestoreBlendShapeWeights(SkinnedMeshRenderer smr, System.Collections.Generic.Dictionary<string, float> map)
+        {
+            if (smr == null || smr.sharedMesh == null || map == null || map.Count == 0) return;
+            var mesh = smr.sharedMesh;
+            foreach (var kv in map)
+            {
+                var idx = mesh.GetBlendShapeIndex(kv.Key);
+                if (idx >= 0) smr.SetBlendShapeWeight(idx, kv.Value);
+            }
         }
 
         private static string Sanitize(string raw)

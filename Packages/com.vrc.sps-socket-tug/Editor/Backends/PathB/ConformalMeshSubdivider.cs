@@ -489,7 +489,10 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
             public Vector3[] Normals;
             public Vector4[] Tangents;
             public readonly List<Vector2>[] Uvs = new List<Vector2>[UvChannelCount];
+            public readonly List<Vector4>[] Uv4s = new List<Vector4>[UvChannelCount];
+            public readonly int[] UvDims = new int[UvChannelCount];
             public Color[] Colors;
+            public Matrix4x4[] Bindposes;
         }
 
         private sealed class ExtendedStreams
@@ -499,7 +502,10 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
             public Vector3[] Normals;
             public Vector4[] Tangents;
             public List<Vector2>[] Uvs;
+            public List<Vector4>[] Uv4s;
+            public int[] UvDims;
             public Color[] Colors;
+            public Matrix4x4[] Bindposes;
         }
 
         private static bool TryReadStreams(Mesh mesh, out SourceStreams streams, out string error)
@@ -562,13 +568,40 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
             {
                 try
                 {
+                    var attr = VertexAttribute.TexCoord0 + channel;
+                    var dim = mesh.HasVertexAttribute(attr) ? mesh.GetVertexAttributeDimension(attr) : 0;
+                    if (dim <= 0 && channel == 0) dim = 2;
+                    if (dim <= 0) continue;
+
+                    if (dim > 2)
+                    {
+                        var list4 = new List<Vector4>(vertexCount);
+                        mesh.GetUVs(channel, list4);
+                        if (list4.Count == vertexCount)
+                        {
+                            result.Uv4s[channel] = list4;
+                            result.UvDims[channel] = dim;
+                            if (channel == 0)
+                            {
+                                var uv0List = new List<Vector2>(vertexCount);
+                                for (var i = 0; i < vertexCount; i++) uv0List.Add(new Vector2(list4[i].x, list4[i].y));
+                                result.Uvs[0] = uv0List;
+                            }
+                            continue;
+                        }
+                    }
+
                     var list = new List<Vector2>(vertexCount);
                     mesh.GetUVs(channel, list);
-                    if (list.Count == vertexCount) result.Uvs[channel] = list;
+                    if (list.Count == vertexCount)
+                    {
+                        result.Uvs[channel] = list;
+                        result.UvDims[channel] = 2;
+                    }
                 }
                 catch (Exception)
                 {
-                    // 该通道不存在（或存成了 Vector3/Vector4 维度），按「不存在」处理。
+                    // 该通道不存在，按「不存在」处理。
                 }
             }
 
@@ -588,6 +621,16 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
                 result.Colors = null;
             }
 
+            try
+            {
+                var bp = mesh.bindposes;
+                if (bp != null && bp.Length > 0) result.Bindposes = bp;
+            }
+            catch (Exception)
+            {
+                result.Bindposes = null;
+            }
+
             streams = result;
             return true;
         }
@@ -605,18 +648,28 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
             var result = new ExtendedStreams
             {
                 VertexCount = vertexCount,
-                Uvs = new List<Vector2>[UvChannelCount]
+                Uvs = new List<Vector2>[UvChannelCount],
+                Uv4s = new List<Vector4>[UvChannelCount],
+                UvDims = new int[UvChannelCount],
+                Bindposes = source.Bindposes
             };
 
-            // ---- UV 通道先行：位置的 Phong 圆润需要在中点 UV 处采样遮罩 ----
+            // ---- UV 通道先行：位置的 Phong 圆润需要在中点 UV 处采样遮罩（同时保真 2D/3D/4D UV 维度） ----
             for (var channel = 0; channel < UvChannelCount; channel++)
             {
-                var sourceChannel = source.Uvs[channel];
-                if (sourceChannel == null) continue;
-
-                var extendedChannel = new List<Vector2>(vertexCount);
-                extendedChannel.AddRange(sourceChannel);
-                result.Uvs[channel] = extendedChannel;
+                result.UvDims[channel] = source.UvDims[channel];
+                if (source.Uv4s[channel] != null)
+                {
+                    var extended4 = new List<Vector4>(vertexCount);
+                    extended4.AddRange(source.Uv4s[channel]);
+                    result.Uv4s[channel] = extended4;
+                }
+                if (source.Uvs[channel] != null)
+                {
+                    var extendedChannel = new List<Vector2>(vertexCount);
+                    extendedChannel.AddRange(source.Uvs[channel]);
+                    result.Uvs[channel] = extendedChannel;
+                }
             }
 
             for (var m = 0; m < added; m++)
@@ -625,11 +678,21 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
                 var b = midpointB[m];
                 for (var channel = 0; channel < UvChannelCount; channel++)
                 {
+                    var extended4 = result.Uv4s[channel];
+                    if (extended4 != null)
+                    {
+                        var ua4 = source.Uv4s[channel][a];
+                        var ub4 = source.Uv4s[channel][b];
+                        extended4.Add(0.5f * (ua4 + ub4));
+                    }
+
                     var extendedChannel = result.Uvs[channel];
-                    if (extendedChannel == null) continue;
-                    var ua = source.Uvs[channel][a];
-                    var ub = source.Uvs[channel][b];
-                    extendedChannel.Add(new Vector2(0.5f * (ua.x + ub.x), 0.5f * (ua.y + ub.y)));
+                    if (extendedChannel != null)
+                    {
+                        var ua = source.Uvs[channel][a];
+                        var ub = source.Uvs[channel][b];
+                        extendedChannel.Add(new Vector2(0.5f * (ua.x + ub.x), 0.5f * (ua.y + ub.y)));
+                    }
                 }
             }
 
@@ -921,40 +984,59 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
                 }
             }
 
-            // 1) 索引格式：顶点数 > 65535 必须 UInt32（必须在写顶点/索引之前设置）。
-            if (vertexCount > 65535) mesh.indexFormat = IndexFormat.UInt32;
+            // 1) 彻底清空旧顶点缓冲布局与属性流（防止第三方插件生成的压缩/多流/自定义步长 Mesh 在扩容后产生 vertex stride 不一致）。
+            mesh.Clear(false);
 
-            // 2) 先清空形态键，避免改变顶点数时与旧形态键数据长度冲突。
-            mesh.ClearBlendShapes();
+            // 2) 索引格式：顶点数 > 65535 必须 UInt32，否则 UInt16（必须在写顶点/索引之前设置）。
+            mesh.indexFormat = vertexCount > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
 
-            // 3) 顶点流。
+            // 3) 写入标准连续顶点流。
             mesh.SetVertices(data.Positions);
+            if (data.Normals != null) mesh.SetNormals(data.Normals);
+            if (data.Tangents != null) mesh.SetTangents(data.Tangents);
+            for (var channel = 0; channel < UvChannelCount; channel++)
+            {
+                if (data.Uv4s != null && data.Uv4s[channel] != null)
+                {
+                    if (data.UvDims[channel] == 3)
+                    {
+                        var list3 = new List<Vector3>(vertexCount);
+                        var src4 = data.Uv4s[channel];
+                        for (var i = 0; i < src4.Count; i++) list3.Add(new Vector3(src4[i].x, src4[i].y, src4[i].z));
+                        mesh.SetUVs(channel, list3);
+                    }
+                    else
+                    {
+                        mesh.SetUVs(channel, data.Uv4s[channel]);
+                    }
+                }
+                else if (data.Uvs[channel] != null)
+                {
+                    mesh.SetUVs(channel, data.Uvs[channel]);
+                }
+            }
+
+            if (data.Colors != null) mesh.SetColors(data.Colors);
+
+            // 4) 逐 submesh 写回索引（保持原 submesh 数量与拓扑类型）。
+            mesh.subMeshCount = submeshCount;
+            for (var sub = 0; sub < submeshCount; sub++)
+            {
+                mesh.SetIndices(perSubmesh[sub], topologies[sub], sub, false);
+            }
+
+            // 5) 恢复 bindposes 并写回骨骼权重（必须在 SetVertices 之后）。
+            if (data.Bindposes != null && data.Bindposes.Length > 0)
+            {
+                mesh.bindposes = data.Bindposes;
+            }
+
             if (bonePayload != null)
             {
                 if (!ConformalBoneWeights.Apply(mesh, bonePayload, out var boneApplyError))
                 {
                     throw new InvalidOperationException("写回骨骼权重失败：" + boneApplyError);
                 }
-            }
-
-            if (data.Normals != null) mesh.SetNormals(data.Normals);
-            if (data.Tangents != null) mesh.SetTangents(data.Tangents);
-            for (var channel = 0; channel < UvChannelCount; channel++)
-            {
-                var uvs = data.Uvs[channel];
-                if (uvs != null) mesh.SetUVs(channel, uvs);
-            }
-
-            if (data.Colors != null) mesh.SetColors(data.Colors);
-
-            // 4) 索引格式收窄（此时顶点数已确定且 ≤ 65535，可以安全切回 UInt16）。
-            if (vertexCount <= 65535) mesh.indexFormat = IndexFormat.UInt16;
-
-            // 5) 逐 submesh 写回索引（保持原 submesh 数量与拓扑类型）。
-            mesh.subMeshCount = submeshCount;
-            for (var sub = 0; sub < submeshCount; sub++)
-            {
-                mesh.SetIndices(perSubmesh[sub], topologies[sub], sub, false);
             }
 
             // 6) 重建既有形态键。
@@ -965,6 +1047,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
             }
 
             mesh.RecalculateBounds();
+            mesh.UploadMeshData(false);
         }
 
         // ==================================================================
