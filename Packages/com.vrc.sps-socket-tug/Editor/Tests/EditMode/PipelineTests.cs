@@ -12,9 +12,13 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
         [Test]
         public void SyntheticAvatar_BuildsDeformationAssets()
         {
+#if SPS_TUG_HAS_VRCFURY
             var ok = SpsTugSmokeTest.Run(out var report);
             Assert.IsTrue(ok, "SPS Socket Tug 集成自检失败：\n" + report);
             StringAssert.Contains("RESULT: PASS", report);
+#else
+            Assert.Ignore("Skipped: VRCFury (com.vrcfury.vrcfury) is not installed.");
+#endif
         }
     }
 }

@@ -293,7 +293,8 @@ namespace Vrc.SpsSocketTug
             return baseName + "_Reset";
         }
 
-        // 以下字段已弃用，仅保留序列化兼容性（运行时不再读取）
+        // [v2.0.0 Audit] 以下 6 个字段在 v1.1.1 重构后已弃用，运行时/Animator 不再读取。
+        // 为保持 v1.x 场景/预制件序列化与旧版 .spstug 预设文件兼容暂予保留，计划于 v2.0.0 统一移除。
         [HideInInspector] public bool enablePreTugBlendShape = false;
         [HideInInspector] public float preTugTargetWeight = 100f;
         [HideInInspector] public float preTugLeadDepth = -0.020f;

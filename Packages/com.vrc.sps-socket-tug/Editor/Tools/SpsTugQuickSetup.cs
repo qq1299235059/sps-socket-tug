@@ -1,7 +1,9 @@
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+#if SPS_TUG_HAS_VRCFURY
 using com.vrcfury.api;
+#endif
 using Vrc.SpsSocketTug.Editor.Core;
 
 namespace Vrc.SpsSocketTug.Editor.Tools
@@ -40,6 +42,12 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                 return;
             }
 
+#if !SPS_TUG_HAS_VRCFURY
+            EditorUtility.DisplayDialog("SPS Socket Tug",
+                "未检测到 VRCFury（com.vrcfury.vrcfury）。请先通过 VCC 安装 VRCFury，再使用一键创建 SPS Socket 功能。", "OK");
+            Debug.LogError("[SPS Socket Tug] 未检测到 VRCFury（com.vrcfury.vrcfury），无法创建 SPS Socket。");
+            return;
+#else
             Undo.IncrementCurrentGroup();
             var group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("SPS Socket Tug Setup");
@@ -74,9 +82,9 @@ namespace Vrc.SpsSocketTug.Editor.Tools
 
             EditorUtility.DisplayDialog("SPS Socket Tug",
                 "已创建 SPS Socket 与 SPS Socket Tug 组件。\n\n" +
-                "下一步：在 Inspector 里拖入一张沿模型 UV0 绘制的拉扯遮罩贴图" +
-                "（可点击「绘制规范...」查看黑白灰度 / RGBA 通道标准）。\n\n" +
+                "下一步：在 Inspector 里拖入一张沿模型 UV0 绘制的牵引遮罩贴图。\n\n" +
                 "提示：Socket 的位置与朝向决定了入口位置，请按角色身体实际情况微调。", "OK");
+#endif
         }
 
         [MenuItem(MenuPath, true)]

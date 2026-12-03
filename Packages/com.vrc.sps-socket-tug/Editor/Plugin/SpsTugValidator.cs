@@ -42,6 +42,10 @@ namespace Vrc.SpsSocketTug.Editor.Plugin
 
             var where = Describe(comp);
 
+#if !SPS_TUG_HAS_VRCFURY
+            diag.Error($"{where}：未检测到 VRCFury（com.vrcfury.vrcfury）。本插件需要 VRCFury 提供 SPS Socket 深度/速度参数注入，请通过 VCC 安装 VRCFury。");
+#endif
+
             if (comp.targetMesh == null)
             {
                 diag.Error($"{where}：未指定目标网格（Target Mesh）。请拖入 Avatar 的 Body 蒙皮网格。");
@@ -98,23 +102,16 @@ namespace Vrc.SpsSocketTug.Editor.Plugin
             // Socket 类型提示：Ring 型 Socket 在 SPS3 中允许双向进入，
             // 而本工具的漏斗朝向只按 Socket 的 +Z 单向处理。
             var socketComponent = SpsTugSocketResolver.ResolveSocketComponent(comp);
-            if (socketComponent != null)
+            if (socketComponent != null && VrcFuryReflectionAdapter.TryReadSocketAddLight(socketComponent, out var text))
             {
-                var addLight = socketComponent.GetType()
-                    .GetField("addLight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-                if (addLight != null)
+                if (text == "Ring" || text == "RingOneWay")
                 {
-                    var value = addLight.GetValue(socketComponent);
-                    var text = value != null ? value.ToString() : "?";
-                    if (text == "Ring" || text == "RingOneWay")
-                    {
-                        diag.Warn($"{where}：目标 Socket 类型为 {text}，SPS3 允许塞子从反方向进入；" +
-                                   "本工具的拔出漏斗只按 Socket 的 +Z 方向处理，反向拔出不会带动网格。");
-                    }
-                    else if (text == "None")
-                    {
-                        diag.Warn($"{where}：目标 Socket 的形变功能被关闭（Add Light = None），SPS 不会产生测量数据。");
-                    }
+                    diag.Warn($"{where}：目标 Socket 类型为 {text}，SPS3 允许塞子从反方向进入；" +
+                               "本工具的拔出漏斗只按 Socket 的 +Z 方向处理，反向拔出不会带动网格。");
+                }
+                else if (text == "None")
+                {
+                    diag.Warn($"{where}：目标 Socket 的形变功能被关闭（Add Light = None），SPS 不会产生测量数据。");
                 }
             }
 

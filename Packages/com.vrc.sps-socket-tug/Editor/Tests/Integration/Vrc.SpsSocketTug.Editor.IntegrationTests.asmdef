@@ -1,0 +1,35 @@
+{
+  "name": "Vrc.SpsSocketTug.Editor.IntegrationTests",
+  "rootNamespace": "Vrc.SpsSocketTug.Editor.Tests",
+  "references": [
+    "Vrc.SpsSocketTug.Editor",
+    "Vrc.SpsSocketTug.Runtime",
+    "nadena.dev.ndmf",
+    "com.vrcfury.api",
+    "VRC.SDKBase",
+    "VRC.SDK3A",
+    "VRC.SDKBase.Editor",
+    "VRC.SDKBase.Editor.BuildPipeline",
+    "VRC.SDK3A.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "SPS_TUG_HAS_VRCFURY"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.vrcfury.vrcfury",
+      "expression": "1.0.0",
+      "define": "SPS_TUG_HAS_VRCFURY"
+    }
+  ],
+  "noEngineReferences": false
+}

@@ -6,6 +6,7 @@ using UnityEngine;
 using VRC.SDK3.Avatars.Components;
 using VRC.SDKBase;
 using Vrc.SpsSocketTug.Editor.Core;
+using Vrc.SpsSocketTug.Editor.UI;
 using Vrc.SpsSocketTug.Editor.VrcFuryInterop;
 
 namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
@@ -505,6 +506,102 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
                 p.name == "SPS_Tug_ManualPull" &&
                 p.type == VRC_AvatarParameterDriver.ChangeType.Set &&
                 Mathf.Abs(p.value) < 1e-5f));
+        }
+
+        [Test]
+        public void WriteDefaults_AutoDetectsWdOffAvatarAndAttachesSafeMotions()
+        {
+            var descriptor = _avatarRoot.AddComponent<VRCAvatarDescriptor>();
+            var existingFx = new AnimatorController { name = "Avatar_WD_Off_FX" };
+            var fxSm = new AnimatorStateMachine { name = "Base" };
+            var fxState = fxSm.AddState("Idle");
+            fxState.writeDefaultValues = false;
+            fxSm.defaultState = fxState;
+            existingFx.AddLayer(new AnimatorControllerLayer
+            {
+                name = "Base",
+                stateMachine = fxSm,
+                defaultWeight = 1f
+            });
+
+            descriptor.baseAnimationLayers = new[]
+            {
+                new VRCAvatarDescriptor.CustomAnimLayer
+                {
+                    type = VRCAvatarDescriptor.AnimLayerType.FX,
+                    isDefault = false,
+                    animatorController = existingFx
+                }
+            };
+
+            var instance = CreateInstance(SpsTugTargetKind.MaterialProperties, out var controller);
+            instance.BlendShapeSettings = new SpsTugBlendShapeSettings
+            {
+                enableSystemToggle = true,
+                enableWrapWheel = true,
+                preTugBlendShapeName = "Mouth_Open_Fit",
+                enableManualPullWheel = true
+            };
+
+            Assert.IsFalse(TugAnimatorGenerator.ResolveWriteDefaults(instance),
+                "当 Avatar 现有 FX 控制器为 WD-Off 时，应自动检测为 writeDefaults = false");
+
+            TugAnimatorGenerator.Build(controller, instance);
+
+            foreach (var layer in controller.layers)
+            {
+                foreach (var childState in layer.stateMachine.states)
+                {
+                    Assert.IsFalse(childState.state.writeDefaultValues,
+                        $"WD-Off 模式下层 {layer.name} 的状态 {childState.state.name} 必须为 writeDefaultValues = false");
+                    Assert.IsNotNull(childState.state.motion,
+                        $"WD-Off 模式下层 {layer.name} 的状态 {childState.state.name} 必须具备非空 Motion");
+                }
+            }
+        }
+
+        [Test]
+        public void InGameMenuLabels_LocalizeAcrossAllFourLanguagesAndKeepCustomFolder()
+        {
+            var prevLang = SpsTugL10n.Current;
+            try
+            {
+                var bs = new SpsTugBlendShapeSettings
+                {
+                    enableSystemToggle = true,
+                    enableWrapWheel = true,
+                    preTugBlendShapeName = "Mouth_Open_Fit",
+                    enableManualPullWheel = true,
+                    menuFolderName = "SPS 牵引"
+                };
+
+                SpsTugL10n.Current = SpsTugLanguage.En;
+                Assert.IsTrue(VrcFuryBridge.BuildInGameMenuSpec(bs, out _, out var enControls, out _, out var enFolder));
+                Assert.AreEqual("SPS Tug", enFolder);
+                CollectionAssert.AreEqual(new[] { "Tug Toggle", "Radius Fit", "Manual Pull", "Reset Tug" },
+                    enControls.Select(c => c.name).ToArray());
+
+                SpsTugL10n.Current = SpsTugLanguage.Ja;
+                Assert.IsTrue(VrcFuryBridge.BuildInGameMenuSpec(bs, out _, out var jaControls, out _, out var jaFolder));
+                Assert.AreEqual("SPS 牽引", jaFolder);
+                CollectionAssert.AreEqual(new[] { "牽引スイッチ", "半径調整", "手動牽引", "牽引リセット" },
+                    jaControls.Select(c => c.name).ToArray());
+
+                SpsTugL10n.Current = SpsTugLanguage.Ko;
+                Assert.IsTrue(VrcFuryBridge.BuildInGameMenuSpec(bs, out _, out var koControls, out _, out var koFolder));
+                Assert.AreEqual("SPS 견인", koFolder);
+                CollectionAssert.AreEqual(new[] { "견인 스위치", "반경 조절", "수동 견인", "견인 초기화" },
+                    koControls.Select(c => c.name).ToArray());
+
+                bs.menuFolderName = "My Custom Folder";
+                SpsTugL10n.Current = SpsTugLanguage.En;
+                Assert.IsTrue(VrcFuryBridge.BuildInGameMenuSpec(bs, out _, out _, out _, out var customFolder));
+                Assert.AreEqual("My Custom Folder", customFolder, "用户自定义子菜单名应原样保留");
+            }
+            finally
+            {
+                SpsTugL10n.Current = prevLang;
+            }
         }
     }
 }

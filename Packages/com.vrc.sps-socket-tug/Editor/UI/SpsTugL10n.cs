@@ -101,5 +101,42 @@ namespace Vrc.SpsSocketTug.Editor.UI
         {
             return $"{meters * 1000f:+0.0;-0.0;0.0} mm";
         }
+
+        /// <summary>游戏内菜单：总开关标签。</summary>
+        internal static string MenuLabelToggle(bool insideSubMenu)
+        {
+            return insideSubMenu
+                ? T("牵引开关", "牽引スイッチ", "Tug Toggle", "견인 스위치")
+                : T("SPS 牵引开关", "SPS 牽引スイッチ", "SPS Tug Toggle", "SPS 견인 스위치");
+        }
+
+        /// <summary>游戏内菜单：半径调节轮盘标签。</summary>
+        internal static string MenuLabelRadius() =>
+            T("半径调节", "半径調整", "Radius Fit", "반경 조절");
+
+        /// <summary>游戏内菜单：手动牵引摆拍轮盘标签。</summary>
+        internal static string MenuLabelManualPull() =>
+            T("手动牵引", "手動牽引", "Manual Pull", "수동 견인");
+
+        /// <summary>游戏内菜单：复位按钮标签。</summary>
+        internal static string MenuLabelReset() =>
+            T("牵引复位", "牽引リセット", "Reset Tug", "견인 초기화");
+
+        /// <summary>
+        /// 解析游戏内子菜单文件夹名称：
+        /// 若为用户自定义名称则原样保留；若仍为内置默认名称（SPS 牵引 / SPS 拉扯）则按当前语言自动本地化；
+        /// 若留空则返回空字符串（平铺不建子菜单）。
+        /// </summary>
+        internal static string ResolveMenuFolderName(string configuredName)
+        {
+            if (string.IsNullOrWhiteSpace(configuredName)) return string.Empty;
+            var trimmed = configuredName.Trim();
+            if (trimmed == "SPS 牵引" || trimmed == "SPS 拉扯")
+            {
+                return T("SPS 牵引", "SPS 牽引", "SPS Tug", "SPS 견인");
+            }
+
+            return trimmed;
+        }
     }
 }

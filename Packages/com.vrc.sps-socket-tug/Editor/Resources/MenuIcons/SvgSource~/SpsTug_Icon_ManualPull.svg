@@ -1,36 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <feGaussianBlur stdDeviation="6.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <filter id="whiteGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <feGaussianBlur stdDeviation="3.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-  <!-- 270° 轮盘刻度背景轨道 -->
-  <path d="M 67 189 A 86 86 0 1 1 189 189"
-        fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="20"
-        stroke-linecap="round"/>
-  <!-- 冰蓝高亮手调拉扯进度弧 -->
-  <path d="M 67 189 A 86 86 0 1 1 206 92"
-        fill="none" stroke="#4FD8FF" stroke-width="20"
-        stroke-linecap="round" filter="url(#cyanGlow)"/>
-  <!-- 轮盘进度端点发光白球滑块 -->
-  <circle cx="206" cy="92" r="19"
-          fill="#FFFFFF" stroke="#4FD8FF" stroke-width="7"
-          filter="url(#cyanGlow)"/>
-  <!-- 中心：拉扯形变波峰 + 向上拉动箭头（清晰表达「手动拉扯」） -->
-  <g filter="url(#whiteGlow)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 78 168 C 98 168, 108 156, 118 132 C 123 120, 133 120, 138 132 C 148 156, 158 168, 178 168"
-          stroke-width="18"/>
-    <polyline points="104,108 128,84 152,108" stroke-width="18"/>
-  </g>
+  <!-- SpsTug_Icon_ManualPull: Pure 2-tone flat dark-charcoal circle badge + bold white radial dial, knob & upward arrow -->
+  <circle cx="128" cy="128" r="118" fill="#2F3640"/>
+
+  <!-- Bold white radial gauge arc from bottom-left (225 deg) clockwise to right-upper -->
+  <path d="M 80 176 A 68 68 0 1 1 187 94"
+        fill="none" stroke="#FFFFFF" stroke-width="21" stroke-linecap="round"/>
+
+  <!-- Pure white small scale tick dots on lower-right (strict 2-tone, no mid-gray) -->
+  <circle cx="192" cy="144" r="6.5" fill="#FFFFFF"/>
+  <circle cx="176" cy="176" r="6.5" fill="#FFFFFF"/>
+
+  <!-- Bold dial knob on the active end of the arc with charcoal separation ring & cutout center -->
+  <circle cx="187" cy="94" r="25" fill="#2F3640"/>
+  <circle cx="187" cy="94" r="18" fill="#FFFFFF"/>
+  <circle cx="187" cy="94" r="7" fill="#2F3640"/>
+
+  <!-- Centered solid white upward pull arrow inside the dial -->
+  <path d="M 128 84
+           L 162 122
+           C 165 126, 162 132, 157 132
+           L 140 132
+           L 140 166
+           C 140 171, 136 175, 131 175
+           L 125 175
+           C 120 175, 116 171, 116 166
+           L 116 132
+           L 99 132
+           C 94 132, 91 126, 94 122 Z"
+        fill="#FFFFFF"/>
 </svg>

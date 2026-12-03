@@ -12,6 +12,39 @@
 
 ---
 
+## [Unreleased] — 工程健壮性加固、WD-Off 安全、菜单四语本地化与扁平图标重绘
+
+### Fixed
+
+- **VPM 依赖契约与缺包编译安全（P0-1）**：
+  - 在 `package.json` 的 `vpmDependencies` 补齐 `"com.vrcfury.vrcfury": ">=1.0.0"`；
+  - 移除 `Vrc.SpsSocketTug.Editor.asmdef` 对内部 `VRCFury` 程序集的冗余硬引用及未使用的 `SPS_TUG_HAS_LILTOON` / `SPS_TUG_HAS_POIYOMI` 宏定义；
+  - 所有 `com.vrcfury.api` 调用（`VrcFuryBridge.cs`、`SpsTugQuickSetup.cs`、`SpsTugValidator.cs`）均受 `#if SPS_TUG_HAS_VRCFURY` 保护，缺失 VRCFury 时工程仍可 0 报错编译并输出清晰诊断指引。
+- **生产 Editor 程序集隔离集成测试（P0-2）**：
+  - 将 `Editor/Tests/` 下 12 个集成测试与批处理文件迁入独立测试程序集 `Editor/Tests/Integration/Vrc.SpsSocketTug.Editor.IntegrationTests.asmdef`（`UNITY_INCLUDE_TESTS` + `SPS_TUG_HAS_VRCFURY`，`autoReferenced: false`），确保普通用户的 `Vrc.SpsSocketTug.Editor.dll` 零测试类残留。
+- **游戏内菜单四语言本地化（P1-2）**：
+  - `VrcFuryBridge` 生成的开关、半径调节、手动牵引、复位按钮及默认子菜单名称全部经由 `SpsTugL10n` 随当前语言自动本地化（中 / 日 / 英 / 韩），同时完整保留用户自定义子菜单名。
+- **Write Defaults（WD-Off）自动适配与安全保护（P1-4）**：
+  - `TugAnimatorGenerator` 不再硬编码 `writeDefaultValues = true`，改为自动检测目标 Avatar 现有 FX 控制器的 WD 约定并在 WD-Off 模式下为 `Tug/ManualReset` 挂载安全空帧缓冲 Clip；新增 EditMode 单元测试覆盖 WD-Off 自动检测与四语菜单生成。
+
+### Changed & Refactored
+
+- **反射适配器加固与 Modular Avatar 公开 API 直连（P1-3）**：
+  - 新增 `VrcFuryReflectionAdapter.cs` 集中托管全部 VRCFury 内部字段反射，附带 Schema 校验与包含已安装 VRCFury 版本号的结构化告警日志；
+  - 新增 `ModularAvatarMenuAdapter.cs`，在检测到 `SPS_TUG_HAS_MA` 时直接调用 Modular Avatar 公开强类型 API（零反射），继续保留 `ModularAvatarParameters` 同步注册防裁剪机制。
+- **Path A 着色器缓存路径整理与按需清理（P2-1）**：
+  - 将缓存目录迁至 `Assets/Generated/SpsSocketTugCache/`，移除 `[InitializeOnLoad]` 启动期磁盘扫描，改为构建期按需清理旧格式缓存（兼容旧路径清理），并在 Inspector「变形模式」页新增「清理着色器缓存」按钮。
+- **代码卫生与 Inspector 拆分（P2-2）**：
+  - 删除 `VrcFuryBridge.cs` 死方法 `ResolveVrcFuryOwner` 及孤立注释，清理 `PathA_GpuTessellationBackend.cs` 内部协作注释，标注 `SpsSocketTugComponent.cs` 6 个待 v2.0.0 移除的弃用序列化字段；
+  - 将 2,700 行 `SpsSocketTugEditor.cs` 拆分为 10 个职责清晰的 partial 文件（每文件均在 176~437 行）。
+- **重绘全部 5 枚游戏内轮盘菜单图标**：
+  - 重做 `Menu` / `Toggle` / `Radius` / `ManualPull` / `Reset` 矢量图标为「透明底 + 深炭灰实心圆底（`#2F3640`）+ 纯白粗实心扁平图形与负空间镂空」风格，高对比度无发光，保留原有 `.meta` GUID。
+- **仓库规范与 CI/CD（P1-1 & P2-3）**：
+  - 删除仓库根目录重复 `package.json`，同步更新根 `README.md` 与 `.gitignore`；
+  - 新增 `.github/workflows/validate-and-release.yml` 自动校验 `package.json` 架构与版本一致性、全包 `.meta` 完整性与 GUID 唯一性，并在推送 `v*` Tag 时自动打包上传 VPM `.zip`。
+
+---
+
 ## [1.3.0] — 吸附口径限定、中速归位零滞涩、粘连内推缓动与全局 UI/术语升级
 
 ### Fixed

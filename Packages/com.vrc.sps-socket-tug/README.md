@@ -49,7 +49,7 @@
 | 路径 C：程序化骨骼 + PhysBone | ✅ 已实现（仅显式选择） | Anchor → Driver → DeformPB → End 四级链、主导父骨骼投票、蒙皮权重非线性剥离、bindpose 扩充、`VRCPhysBone`（Advanced + Immobile=World + 角度限制）、禁抓取/禁摆拍/禁碰撞 |
 | 路径 C：四向 Contact 倾斜 | ✅ 已实现（默认关闭） | `enableFourWayContactTilt`（默认 **false**）会生成 4 个 `localOnly` 的 `VRCContactReceiver` 与 `SPS_Tug_Prox{Up,Down,Left,Right}_{id}` 参数，并由动画生成器补两层 `Tug/TiltPitch` / `Tug/TiltYaw`（2D Freeform Cartesian 双线性：俯仰 = (Down−Up)×`maxTiltAngle`，偏航 = (Right−Left)×`maxTiltAngle`），斜拔时漏斗朝离开的一侧倾斜 |
 | 路径 A：GPU 硬件细分 | ⚠️ 已实现，**有条件** | 需要 DX11（`#pragma target 5.0` / Hull-Domain）；`Auto` 只对 **Unity 内置不透明 / Unlit** 材质选它；lilToon、Poiyomi、未知第三方、透明材质在 `Auto` 下**一律回退路径 B** |
-| 路径 A：lilToon 同源细分适配器 | ✅ 已实现（实验性，需手动选择 A） | 构建期把 lilToon 的 `Shader/Includes/*.hlsl` 与 `ltspass_tess_*` / `lts_tess*` 复制到 `Assets/SpsSocketTug_GeneratedCache/LilToonTess/<hash>/`，在 `lil_tessellation.hlsl` 的 `domain()` 里、调用原 `vert()` 之前插入形变——**光照/描边/MatCap 全部由 lilToon 原代码执行**，因此与原材质 100% 同源；`ShadowCaster` 沿用 lilToon 自身行为（不细分） |
+| 路径 A：lilToon 同源细分适配器 | ✅ 已实现 | 构建期把 lilToon 的 `Shader/Includes/*.hlsl` 与 `ltspass_tess_*` / `lts_tess*` 复制到 `Assets/Generated/SpsSocketTugCache/LilToonTess/<hash>/`，在 `lil_tessellation.hlsl` 的 `domain()` 里、调用原 `vert()` 之前插入形变——**光照/描边/MatCap 全部由 lilToon 原代码执行**，因此与原材质 100% 同源；可在 Inspector「变形模式」页一键清理缓存 |
 | 路径 A：Poiyomi 适配器 | ⛔ 未实现 | 只有家族识别与「拒绝 + 回退」逻辑 |
 | 路径 A：模式 D1（扫描 `_VFGridFinal`） | ⛔ 未实现 | 枚举与字段存在，无消费者 |
 | 自定义 Inspector | ✅ 已实现 | 诊断横幅 + 一键修复 + 高级折叠面板 |
@@ -67,7 +67,7 @@
 | Unity | **2022.3 LTS** | 必需 | `package.json` 声明 `"unity": "2022.3"` |
 | VRChat SDK3 Avatars | ≥ 3.7.0（本工程 3.10.6） | 必需 | 提供 `IEditorOnly`、`VRCAvatarDescriptor`、`VRCPhysBone` / `VRCContactReceiver` |
 | NDMF（`nadena.dev.ndmf`） | ≥ 1.5.0 | 必需 | 构建管线宿主 |
-| **VRCFury**（`com.vrcfury.vrcfury`） | 含 SPS Socket 的版本（本工程 1.1526.0） | **必需，请先装好** | **它不是 VPM 注册表包**，所以无法写进 `package.json` 的 `vpmDependencies`；而 `Vrc.SpsSocketTug.Editor.asmdef` **硬引用** `VRCFury` 与 `com.vrcfury.api`，缺包会直接编译失败（`CS0246`，见 KNOWN_LIMITATIONS L-22） |
+| **VRCFury**（`com.vrcfury.vrcfury`） | `>= 1.0.0`（含 SPS Socket） | **必需** | 已写入 `package.json` 的 `vpmDependencies`，并在代码中通过 `#if SPS_TUG_HAS_VRCFURY` 保护：缺失时工程仍可零报错编译，并在控制台/校验器给出明确安装指引 |
 | Modular Avatar | ≥ 1.10（可选） | 可选 | 插件用 `BeforePlugin` / `AfterPlugin` 与它排时序 |
 | lilToon / Poiyomi | 任意 | 可选 | 路径 B / C 完全不碰材质，**不需要**它们 |
 | Gesture Manager / Av3Emulator | 任意 | 可选（建议） | Play Mode 里手动驱动 `Tug_SPS_Depth` 做验收 |
@@ -427,7 +427,7 @@ VRChat SDK 的 Performance 面板。
 | `遮罩的牵引通道（R/G）扩散到了细分通道（B）之外…` | 切分接缝可能有一条极窄折痕 | 让 B 范围略大于 R/G |
 | `路径 A 已在本次构建中被禁用…自动改走路径 B` | `PathAImplemented` 被熔断或 Shader 缺失 | 确认 `Shaders/Templates` 正常导入；或就用 Auto |
 | `检测到 lilToon 材质…Auto 模式推荐路径 B` | Auto 刻意不给 lilToon 做自动细分 | 保持 Auto（零材质侵入）；或显式选路径 A 使用 lilToon 同源细分 |
-| `已生成 lilToon 同源细分着色器「Hidden/SpsSocketTug/LilTess_…」` | 正常日志：构建期已在 `Assets/SpsSocketTug_GeneratedCache/LilToonTess/<hash>/` 生成同源细分 Shader | 无需处理；该目录可安全删除，下次构建会自动重建 |
+| `已生成 lilToon 同源细分着色器「Hidden/SpsSocketTug/LilTess_…」` | 正常日志：构建期已在 `Assets/Generated/SpsSocketTugCache/LilToonTess/<hash>/` 生成同源细分 Shader | 无需处理；可在 Inspector「变形模式」页点击「清理着色器缓存」或安全删除，下次构建会自动重建 |
 | `lilToon 同源细分着色器生成失败，退回独立细分着色器…` | lilToon 版本缺少 `lts_tess*`、磁盘权限、或导入被中断 | 看同条日志里的原因；确认 `Packages/jp.lilxyzw.liltoon/Shader/lts_tess*.shader` 存在 |
 | `已强制使用路径 A，但…无法像素级复刻…` | 你强选了 A 且材质是 Poiyomi / 未知第三方（没有同源适配器） | 接受近似外观，或改回 Auto |
 | `路径 C 尚未在当前版本启用` | `PathCImplemented` 被置 false | 用 Auto / B，或检查是否被外部改写 |
@@ -508,7 +508,12 @@ Packages/com.vrc.sps-socket-tug/
 └── Samples~/QuickStart/                             # README.md + SpsSocketTug_QuickStart.prefab
 ```
 
-> 构建产物（不随包发布）：`Assets/SpsSocketTug_GeneratedCache/LilToonTess/<hash>/`（lilToon 同源细分着色器缓存，可随时删除重建）。
+> 构建产物（不随包发布，建议加入工程 `.gitignore`）：
+> ```gitignore
+> Assets/Generated/SpsSocketTugCache/
+> Assets/Generated/SpsSocketTugCache.meta
+> ```
+> （lilToon / Poiyomi 同源细分着色器缓存，可在 Inspector「变形模式 → 清理着色器缓存」一键清理，下次构建自动按需重建。）
 
 ---
 

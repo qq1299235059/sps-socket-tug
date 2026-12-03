@@ -117,7 +117,8 @@ namespace Vrc.SpsSocketTug.Editor.Core
         public const string BoneDriverPrefix = "__SpsTug_Driver_";
         public const string BoneDeformPrefix = "__SpsTug_DeformPB_";
         public const string BridgeNamePrefix = "__SpsTug_VF Bridge_";
-        public const string GeneratedFolder = "Assets/SpsSocketTug_GeneratedCache";
+        public const string GeneratedFolder = "Assets/Generated/SpsSocketTugCache";
+        public const string LegacyGeneratedFolder = "Assets/SpsSocketTug_GeneratedCache";
     }
 
     /// <summary>

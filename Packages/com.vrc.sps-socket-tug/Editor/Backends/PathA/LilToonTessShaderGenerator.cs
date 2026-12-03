@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using Vrc.SpsSocketTug.Editor.Core;
 
 namespace Vrc.SpsSocketTug.Editor.Backends.PathA
 {
@@ -25,12 +26,12 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
     ///  3. 复制对应的 ltspass_tess_*.shader 与 lts_tess*.shader，重命名并改写 UsePass 指向缓存副本；
     ///  4. 生成后的 shader 由 Unity 同步导入，交给材质使用（材质本身仍是原材质的克隆，参数全保留）。
     /// </summary>
-    [InitializeOnLoad]
     internal static class LilToonTessShaderGenerator
     {
         public const string PackagePath = "Packages/com.vrc.sps-socket-tug";
         public const string LilToonPackagePath = "Packages/jp.lilxyzw.liltoon";
-        public const string CacheRoot = "Assets/SpsSocketTug_GeneratedCache/LilToonTess";
+        public const string CacheRoot = SpsTugConstants.GeneratedFolder + "/LilToonTess";
+        private const string LegacyCacheRoot = SpsTugConstants.LegacyGeneratedFolder + "/LilToonTess";
         private const string WrapperPrefix = "Hidden/SpsSocketTug/LilTess_";
         private const string PassPrefix = "Hidden/SpsSocketTug/LilTessPass_";
         private const string DeformIncludeName = "SpsTugLilToonDeform.hlsl";
@@ -39,16 +40,21 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
         /// <summary>生成器逻辑版本：修改生成逻辑时递增，使旧缓存自动失效。</summary>
         private const string GeneratorVersion = "v5";
 
-        static LilToonTessShaderGenerator()
+        private static bool _staleCleaned;
+
+        private static void EnsureStaleCachesCleaned()
         {
-            EditorApplication.delayCall += CleanupStaleLilToonCaches;
+            if (_staleCleaned) return;
+            _staleCleaned = true;
+            CleanupStaleLilToonCachesIn(CacheRoot);
+            CleanupStaleLilToonCachesIn(LegacyCacheRoot);
         }
 
-        private static void CleanupStaleLilToonCaches()
+        private static void CleanupStaleLilToonCachesIn(string rootAssetPath)
         {
             try
             {
-                var cacheAbs = ToProjectAbsolute(CacheRoot);
+                var cacheAbs = ToProjectAbsolute(rootAssetPath);
                 if (!Directory.Exists(cacheAbs)) return;
 
                 var deletedAny = false;
@@ -61,7 +67,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
                     if (content.IndexOf("_ReleaseDepth", StringComparison.Ordinal) < 0)
                     {
                         var folderName = Path.GetFileName(subDir);
-                        var relAssetPath = CacheRoot + "/" + folderName;
+                        var relAssetPath = rootAssetPath + "/" + folderName;
                         if (AssetDatabase.DeleteAsset(relAssetPath))
                         {
                             deletedAny = true;
@@ -71,13 +77,30 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
 
                 if (deletedAny)
                 {
-                    Debug.Log("[SPS Socket Tug] 已自动清理旧版本 lilToon 细分着色器缓存（升级至 v1.1 兼容格式）。");
+                    Debug.Log("[SPS Socket Tug] 已按需清理旧版本 lilToon 细分着色器缓存（升级至兼容格式）。");
                 }
             }
             catch (Exception)
             {
-                // 静默兜底，绝不干扰编辑器启动
+                // 静默兜底，绝不干扰构建
             }
+        }
+
+        /// <summary>清空当前与旧版本的 lilToon 细分着色器磁盘缓存。</summary>
+        public static bool ClearCache()
+        {
+            var deleted = false;
+            if (AssetDatabase.IsValidFolder(CacheRoot) && AssetDatabase.DeleteAsset(CacheRoot))
+            {
+                deleted = true;
+            }
+
+            if (AssetDatabase.IsValidFolder(LegacyCacheRoot) && AssetDatabase.DeleteAsset(LegacyCacheRoot))
+            {
+                deleted = true;
+            }
+
+            return deleted;
         }
 
         private static bool _availabilityChecked;
@@ -132,6 +155,8 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
 
             try
             {
+                EnsureStaleCachesCleaned();
+
                 var wrapperFile = ResolveWrapperFile(original);
                 if (wrapperFile == null)
                 {

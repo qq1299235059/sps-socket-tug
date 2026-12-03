@@ -4,8 +4,8 @@
   "references": [
     "Vrc.SpsSocketTug.Runtime",
     "nadena.dev.ndmf",
-    "VRCFury",
     "com.vrcfury.api",
+    "nadena.dev.modular-avatar.core",
     "VRC.SDKBase",
     "VRC.SDK3A",
     "VRC.SDKBase.Editor",
@@ -32,16 +32,6 @@
       "name": "com.vrcfury.vrcfury",
       "expression": "1.0.0",
       "define": "SPS_TUG_HAS_VRCFURY"
-    },
-    {
-      "name": "jp.lilxyzw.liltoon",
-      "expression": "1.0.0",
-      "define": "SPS_TUG_HAS_LILTOON"
-    },
-    {
-      "name": "com.poiyomi.toon",
-      "expression": "1.0.0",
-      "define": "SPS_TUG_HAS_POIYOMI"
     },
     {
       "name": "nadena.dev.modular-avatar",

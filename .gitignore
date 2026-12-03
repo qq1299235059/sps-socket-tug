@@ -10,3 +10,7 @@ Temp/
 Obj/
 Logs/
 UserSettings/
+Assets/Generated/SpsSocketTugCache/
+Assets/Generated/SpsSocketTugCache.meta
+Assets/SpsSocketTug_GeneratedCache/
+Assets/SpsSocketTug_GeneratedCache.meta

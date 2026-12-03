@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using UnityEngine;
 
 namespace Vrc.SpsSocketTug.Editor.Core
@@ -32,71 +30,13 @@ namespace Vrc.SpsSocketTug.Editor.Core
 
     /// <summary>
     /// VRCFury SPS Socket 解析器。
-    /// VRCFury 的 <c>VRCFuryHapticSocket</c> 是 internal 类型，因此这里通过类型名反射访问，
-    /// 以避免对本包引入 VRCFury 内部程序集的编译期硬依赖。
+    /// 所有 VRCFury 内部类型反射统一经由 <see cref="VrcFuryReflectionAdapter"/> 访问与校验。
     /// </summary>
     internal static class SpsTugSocketResolver
     {
-        private const string SocketTypeFullName = "VF.Component.VRCFuryHapticSocket";
-
-        private static Type _cachedSocketType;
-        private static bool _searched;
-
         internal static Type FindSocketType()
         {
-            // 只缓存成功结果：早期一次失败的查找（例如 VRCFury 程序集还没加载完）
-            // 不能把 null 永久缓存下来，否则整个会话都会「找不到 Socket」。
-            if (_cachedSocketType != null) return _cachedSocketType;
-
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type[] types;
-                try
-                {
-                    types = asm.GetTypes();
-                }
-                catch (ReflectionTypeLoadException e)
-                {
-                    types = e.Types.Where(t => t != null).ToArray();
-                }
-                catch (Exception)
-                {
-                    continue;
-                }
-
-                foreach (var t in types)
-                {
-                    if (t == null) continue;
-                    if (t.FullName == SocketTypeFullName)
-                    {
-                        _cachedSocketType = t;
-                        return _cachedSocketType;
-                    }
-                }
-            }
-
-            // 兜底：部分版本可能改了命名空间，按类型名匹配。
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type[] types;
-                try
-                {
-                    types = asm.GetTypes();
-                }
-                catch (Exception)
-                {
-                    continue;
-                }
-
-                foreach (var t in types)
-                {
-                    if (t == null || t.Name != "VRCFuryHapticSocket") continue;
-                    _cachedSocketType = t;
-                    return _cachedSocketType;
-                }
-            }
-
-            return null;
+            return VrcFuryReflectionAdapter.FindSocketType();
         }
 
         internal static Component FindSocketOn(GameObject go)
@@ -176,8 +116,7 @@ namespace Vrc.SpsSocketTug.Editor.Core
             var tr = socket.transform;
 
             // VRCFury 的 Socket 支持在 transform 之上再做 position / rotation 偏移。
-            var offsetPos = ReadVector3(socket, "position", Vector3.zero);
-            var offsetEuler = ReadVector3(socket, "rotation", Vector3.zero);
+            VrcFuryReflectionAdapter.TryReadSocketOffsets(socket, out var offsetPos, out var offsetEuler);
 
             var worldPos = tr.position + tr.rotation * offsetPos;
             var worldRot = tr.rotation * Quaternion.Euler(offsetEuler);
@@ -240,25 +179,6 @@ namespace Vrc.SpsSocketTug.Editor.Core
             {
                 info.OutwardAxisLocal = -info.OutwardAxisLocal;
             }
-        }
-
-        private static Vector3 ReadVector3(Component component, string fieldName, Vector3 fallback)
-        {
-            if (component == null) return fallback;
-            var type = component.GetType();
-            var field = type.GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (field != null && field.FieldType == typeof(Vector3))
-            {
-                return (Vector3)field.GetValue(component);
-            }
-
-            var prop = type.GetProperty(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (prop != null && prop.PropertyType == typeof(Vector3) && prop.CanRead)
-            {
-                return (Vector3)prop.GetValue(component);
-            }
-
-            return fallback;
         }
 
         /// <summary>枚举当前 Avatar 下所有 SPS Socket（供 Inspector 快捷下拉选择）。</summary>

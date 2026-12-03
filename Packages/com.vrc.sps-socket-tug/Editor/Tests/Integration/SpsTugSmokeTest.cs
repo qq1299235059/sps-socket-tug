@@ -21,7 +21,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests
     ///
     /// 该自检不依赖用户的 Avatar / 场景，不会修改任何源资产，可在 Menu、MCP 或 batchmode 中直接调用。
     /// </summary>
-    internal static class SpsTugSmokeTest
+    public static class SpsTugSmokeTest
     {
         private const string AvatarName = "__SpsTug_SmokeTest_Avatar";
         private const string TempFolder = "Assets/SpsSocketTug_SmokeTest";

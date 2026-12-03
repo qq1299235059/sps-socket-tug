@@ -79,19 +79,81 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 binding.DriverBonePath = AnimationUtility.CalculateTransformPath(binding.DriverBone, avatarRoot.transform);
             }
 
-            BuildPullLayer(controller, inst);
+            var writeDefaults = ResolveWriteDefaults(inst);
+
+            BuildPullLayer(controller, inst, writeDefaults);
             if (binding.Kind == SpsTugTargetKind.MaterialProperties)
             {
-                BuildDynamicLayer(controller, inst, binding);
+                BuildDynamicLayer(controller, inst, binding, writeDefaults);
             }
 
             if (binding.Kind == SpsTugTargetKind.BoneTransform && binding.TiltEnabled)
             {
-                BuildTiltLayers(controller, binding);
+                BuildTiltLayers(controller, binding, writeDefaults);
             }
 
-            BuildPlugFitLayer(controller, inst);
-            BuildManualResetLayer(controller, inst);
+            BuildPlugFitLayer(controller, inst, writeDefaults);
+            BuildManualResetLayer(controller, inst, writeDefaults);
+        }
+
+        /// <summary>
+        /// 自动检测目标 Avatar 现有 FX 控制器的 Write Defaults 约定：
+        /// 若 Avatar 的 FX 层主要使用 WD-Off（<c>writeDefaultValues == false</c>），本插件生成的全部状态自动匹配 WD-Off，
+        /// 避免纯 WD-Off 角色在不启用全局 FixWriteDefaults 时出现混用 WD 导致的动画异常；
+        /// 同时所有非默认状态均显式驱动归零/活动曲线，在 WD-On 与 WD-Off 下均安全。
+        /// </summary>
+        internal static bool ResolveWriteDefaults(SpsTugInstance inst)
+        {
+            var root = inst != null ? inst.AvatarRoot : null;
+            if (root == null) return true;
+
+            var descriptor = root.GetComponent<VRCAvatarDescriptor>();
+            if (descriptor == null || descriptor.baseAnimationLayers == null) return true;
+
+            AnimatorController fxController = null;
+            foreach (var layer in descriptor.baseAnimationLayers)
+            {
+                if (layer.type == VRCAvatarDescriptor.AnimLayerType.FX && !layer.isDefault)
+                {
+                    fxController = layer.animatorController as AnimatorController;
+                    break;
+                }
+            }
+
+            if (fxController == null || fxController.layers == null || fxController.layers.Length == 0)
+            {
+                return true;
+            }
+
+            var wdOnCount = 0;
+            var wdOffCount = 0;
+            foreach (var layer in fxController.layers)
+            {
+                CountWriteDefaults(layer.stateMachine, ref wdOnCount, ref wdOffCount);
+            }
+
+            if (wdOffCount > 0 && wdOffCount >= wdOnCount)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void CountWriteDefaults(AnimatorStateMachine sm, ref int wdOnCount, ref int wdOffCount)
+        {
+            if (sm == null) return;
+            foreach (var childState in sm.states)
+            {
+                if (childState.state == null) continue;
+                if (childState.state.writeDefaultValues) wdOnCount++;
+                else wdOffCount++;
+            }
+
+            foreach (var subSm in sm.stateMachines)
+            {
+                CountWriteDefaults(subSm.stateMachine, ref wdOnCount, ref wdOffCount);
+            }
         }
 
         private static bool TryGetSystemToggleParam(AnimatorController controller, SpsTugInstance inst, out string paramName)
@@ -149,7 +211,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         // ------------------------------------------------------------------
         // 手动摆拍复位层：按下本地 Button（0 synced bit）立刻将手动轮盘 Float 置 0
         // ------------------------------------------------------------------
-        private static void BuildManualResetLayer(AnimatorController controller, SpsTugInstance inst)
+        private static void BuildManualResetLayer(AnimatorController controller, SpsTugInstance inst, bool writeDefaults)
         {
             if (!TryGetManualPullWheelParams(controller, inst, out var manualParam, out var resetParam)) return;
             if (string.IsNullOrEmpty(resetParam)) return;
@@ -164,11 +226,15 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             };
             controller.AddLayer(layer);
 
+            var bufferClip = !writeDefaults ? NewClip("Tug_ManualReset_Empty", 1f / 60f) : null;
+
             var waitState = sm.AddState("Wait", new Vector3(240, 80, 0));
-            waitState.writeDefaultValues = true;
+            waitState.motion = bufferClip;
+            waitState.writeDefaultValues = writeDefaults;
 
             var resetState = sm.AddState("DoReset", new Vector3(240, 180, 0));
-            resetState.writeDefaultValues = true;
+            resetState.motion = bufferClip;
+            resetState.writeDefaultValues = writeDefaults;
 
             var driver = resetState.AddStateMachineBehaviour<VRCAvatarParameterDriver>();
             driver.localOnly = true;
@@ -199,7 +265,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         // 纯单形态键半径轮盘层（标准 Override 层：仅在 SPS 吸附触发或手动摆拍时生效，
         // 脱离吸附自动平滑归零；不干涉任何牵引形变逻辑）
         // ------------------------------------------------------------------
-        private static void BuildPlugFitLayer(AnimatorController controller, SpsTugInstance inst)
+        private static void BuildPlugFitLayer(AnimatorController controller, SpsTugInstance inst, bool writeDefaults)
         {
             var bs = inst.BlendShapeSettings;
             if (bs == null || !bs.enableWrapWheel || string.IsNullOrEmpty(bs.preTugBlendShapeName)) return;
@@ -243,11 +309,11 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var idleState = sm.AddState("Idle", new Vector3(240, 60, 0));
             idleState.motion = clipIdle;
-            idleState.writeDefaultValues = true;
+            idleState.writeDefaultValues = writeDefaults;
 
             var activeState = sm.AddState("Attached", new Vector3(240, 170, 0));
             activeState.motion = tree;
-            activeState.writeDefaultValues = true;
+            activeState.writeDefaultValues = writeDefaults;
 
             sm.defaultState = idleState;
 
@@ -386,7 +452,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         //  两个函数对两个参数都是线性的，因此 2D Freeform Cartesian 的 4 角双线性插值是**精确**的，
         //  不需要在 Animator 里做任何减法运算。
         // ------------------------------------------------------------------
-        private static void BuildTiltLayers(AnimatorController controller, SpsTugAnimBinding binding)
+        private static void BuildTiltLayers(AnimatorController controller, SpsTugAnimBinding binding, bool writeDefaults)
         {
             if (string.IsNullOrEmpty(binding.TiltUpParam) || string.IsNullOrEmpty(binding.TiltDownParam) ||
                 string.IsNullOrEmpty(binding.TiltLeftParam) || string.IsNullOrEmpty(binding.TiltRightParam))
@@ -396,9 +462,9 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var maxAngle = Mathf.Clamp(binding.TiltMaxAngle, 0f, 60f);
             AddTiltLayer(controller, "Tug/TiltPitch", binding.TiltDownParam, binding.TiltUpParam,
-                "m_LocalEulerAngles.x", maxAngle);
+                "m_LocalEulerAngles.x", maxAngle, writeDefaults);
             AddTiltLayer(controller, "Tug/TiltYaw", binding.TiltRightParam, binding.TiltLeftParam,
-                "m_LocalEulerAngles.y", maxAngle);
+                "m_LocalEulerAngles.y", maxAngle, writeDefaults);
         }
 
         private static void AddTiltLayer(
@@ -407,7 +473,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             string positiveParam,
             string negativeParam,
             string propertyName,
-            float maxAngle)
+            float maxAngle,
+            bool writeDefaults)
         {
             EnsureParameter(controller, positiveParam);
             EnsureParameter(controller, negativeParam);
@@ -438,7 +505,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var state = sm.AddState("Tracking", new Vector3(240, 120, 0));
             state.motion = tree;
-            state.writeDefaultValues = true;
+            state.writeDefaultValues = writeDefaults;
             sm.defaultState = state;
         }
 
@@ -498,7 +565,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         // ------------------------------------------------------------------
         // Layer 0: 迟滞锁存 + 内部抽拔强粘连 + 手动摆拍锁定 + 崩开回弹
         // ------------------------------------------------------------------
-        private static void BuildPullLayer(AnimatorController controller, SpsTugInstance inst)
+        private static void BuildPullLayer(AnimatorController controller, SpsTugInstance inst, bool writeDefaults)
         {
             var binding = inst.Binding;
             var blendSettings = inst.BlendShapeSettings;
@@ -528,11 +595,11 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var idleState = sm.AddState("Idle", new Vector3(240, 40, 0));
             idleState.motion = idleClip;
-            idleState.writeDefaultValues = true;
+            idleState.writeDefaultValues = writeDefaults;
 
             var latchedState = sm.AddState("Latched", new Vector3(240, 120, 0));
             latchedState.motion = BuildLatchedMotion(controller, binding, inst, 0f, 0f);
-            latchedState.writeDefaultValues = true;
+            latchedState.writeDefaultValues = writeDefaults;
 
             AnimatorState internalDragState = null;
             if (hasInternalDrag)
@@ -540,7 +607,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 var dragFloor = Mathf.Clamp(dynamics.internalDragStrength, 0.1f, 1f);
                 internalDragState = sm.AddState("InternalDrag", new Vector3(240, 210, 0));
                 internalDragState.motion = BuildLatchedMotion(controller, binding, inst, hasCorrectionShapes ? 1f : 0f, dragFloor);
-                internalDragState.writeDefaultValues = true;
+                internalDragState.writeDefaultValues = writeDefaults;
             }
 
             AnimatorState wrapState = null;
@@ -548,7 +615,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             {
                 wrapState = sm.AddState("Wrap", new Vector3(380, 210, 0));
                 wrapState.motion = BuildLatchedMotion(controller, binding, inst, 1f, 0f);
-                wrapState.writeDefaultValues = true;
+                wrapState.writeDefaultValues = writeDefaults;
             }
 
             AnimatorState manualState = null;
@@ -556,12 +623,12 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             {
                 manualState = sm.AddState("ManualPose", new Vector3(480, 40, 0));
                 manualState.motion = BuildManualPoseMotion(binding, inst, manualParam, hasCorrectionShapes);
-                manualState.writeDefaultValues = true;
+                manualState.writeDefaultValues = writeDefaults;
             }
 
             var snapState = sm.AddState("SnapBounce", new Vector3(500, 140, 0));
             snapState.motion = snapClip;
-            snapState.writeDefaultValues = true;
+            snapState.writeDefaultValues = writeDefaults;
             snapState.speed = 1f;
 
             sm.defaultState = idleState;
@@ -770,7 +837,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         // ------------------------------------------------------------------
         // Layer 1: 半径 / 速度透传（仅路径 A 材质属性，过极限回弹或手动摆拍期间自动静默）
         // ------------------------------------------------------------------
-        private static void BuildDynamicLayer(AnimatorController controller, SpsTugInstance inst, SpsTugAnimBinding binding)
+        private static void BuildDynamicLayer(AnimatorController controller, SpsTugInstance inst, SpsTugAnimBinding binding, bool writeDefaults)
         {
             var hasManual = TryGetManualPullWheelParams(controller, inst, out var manualParam, out _);
             var sm = new AnimatorStateMachine { name = "Tug/Dynamic StateMachine" };
@@ -805,7 +872,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var state = sm.AddState("Tracking", new Vector3(240, 120, 0));
             state.motion = tree;
-            state.writeDefaultValues = true;
+            state.writeDefaultValues = writeDefaults;
             sm.defaultState = state;
 
             // 过脱钩极限或手动摆拍时静默速度尾流（避免平滑速度在 SnapBounce 期间反向拖拽产生滞涩）
@@ -820,7 +887,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var freezeState = sm.AddState(hasManual ? "ManualFreeze" : "SnapFreeze", new Vector3(480, 120, 0));
             freezeState.motion = freezeClip;
-            freezeState.writeDefaultValues = true;
+            freezeState.writeDefaultValues = writeDefaults;
 
             var releaseDepth = binding.EffectiveReleaseDepth;
             var toSnapFreeze = state.AddTransition(freezeState);

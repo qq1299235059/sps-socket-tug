@@ -1,26 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <feGaussianBlur stdDeviation="7" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <filter id="whiteGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <feGaussianBlur stdDeviation="3.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-  <!-- 粗线电源外环（顶部留口，视觉居中） -->
-  <path d="M 181 80 A 78 78 0 1 1 75 80"
-        fill="none" stroke="#FFFFFF" stroke-width="24"
-        stroke-linecap="round" filter="url(#whiteGlow)"/>
-  <!-- 冰蓝发光竖杠 -->
-  <line x1="128" y1="34" x2="128" y2="124"
-        stroke="#4FD8FF" stroke-width="24"
-        stroke-linecap="round" filter="url(#cyanGlow)"/>
+  <!-- SpsTug_Icon_Toggle: Flat dark-charcoal circle badge + bold solid white power icon -->
+  <circle cx="128" cy="128" r="118" fill="#2F3640"/>
+
+  <!-- Bold open circular ring (270 deg, open at top) -->
+  <path d="M 88 84 A 62 62 0 1 0 168 84"
+        fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
+
+  <!-- Bold vertical power stem centered in top opening -->
+  <rect x="116" y="50" width="24" height="76" rx="12" ry="12" fill="#FFFFFF"/>
 </svg>

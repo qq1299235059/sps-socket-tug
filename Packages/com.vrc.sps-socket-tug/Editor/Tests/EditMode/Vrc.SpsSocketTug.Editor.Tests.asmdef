@@ -3,6 +3,7 @@
   "rootNamespace": "Vrc.SpsSocketTug.Editor.Tests",
   "references": [
     "Vrc.SpsSocketTug.Editor",
+    "Vrc.SpsSocketTug.Editor.IntegrationTests",
     "Vrc.SpsSocketTug.Runtime",
     "VRC.SDKBase",
     "VRC.SDK3A",
@@ -24,6 +25,12 @@
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS"
   ],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.vrcfury.vrcfury",
+      "expression": "1.0.0",
+      "define": "SPS_TUG_HAS_VRCFURY"
+    }
+  ],
   "noEngineReferences": false
 }

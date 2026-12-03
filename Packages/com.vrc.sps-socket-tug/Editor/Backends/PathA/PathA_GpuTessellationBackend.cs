@@ -15,11 +15,38 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
         public const string PoiyomiPatchedPrefix = "Hidden/SpsSocketTug/PoiPatched_";
 
         /// <summary>
-        /// 路径 A 是否已完成实现（关闭时 Auto 永远不会选中它）。
-        /// 只有在「独立细分着色器存在 + Apply 全流程自洽」的前提下才允许为 true；
-        /// 集成方（Lead / 其它 Agent）可随时把它置为 false 作为一键熔断开关。
+        /// 路径 A（GPU 硬件曲面细分）全局启用开关（关闭时 Auto 模式不会选中路径 A，并直接走路径 B）。
         /// </summary>
         public static bool PathAImplemented { get; set; } = true;
+
+        /// <summary>
+        /// 清空路径 A 生成的所有同源细分着色器缓存目录（含当前路径与旧版迁移路径）。
+        /// </summary>
+        public static bool ClearAllShaderCaches()
+        {
+            var deleted = false;
+            deleted |= LilToonTessShaderGenerator.ClearCache();
+            deleted |= PoiyomiTessShaderGenerator.ClearCache();
+
+            if (UnityEditor.AssetDatabase.IsValidFolder(SpsTugConstants.GeneratedFolder)
+                && UnityEditor.AssetDatabase.DeleteAsset(SpsTugConstants.GeneratedFolder))
+            {
+                deleted = true;
+            }
+
+            if (UnityEditor.AssetDatabase.IsValidFolder(SpsTugConstants.LegacyGeneratedFolder)
+                && UnityEditor.AssetDatabase.DeleteAsset(SpsTugConstants.LegacyGeneratedFolder))
+            {
+                deleted = true;
+            }
+
+            if (deleted)
+            {
+                UnityEditor.AssetDatabase.Refresh();
+            }
+
+            return deleted;
+        }
 
         public static Shader FindStandaloneShader()
         {

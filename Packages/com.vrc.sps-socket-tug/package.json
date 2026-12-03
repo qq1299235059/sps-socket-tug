@@ -14,7 +14,8 @@
   "changelogUrl": "https://github.com/qq1299235059/sps-socket-tug/blob/main/Packages/com.vrc.sps-socket-tug/CHANGELOG.md",
   "vpmDependencies": {
     "com.vrchat.avatars": ">=3.7.0",
-    "nadena.dev.ndmf": ">=1.5.0"
+    "nadena.dev.ndmf": ">=1.5.0",
+    "com.vrcfury.vrcfury": ">=1.0.0"
   },
   "samples": [
     {

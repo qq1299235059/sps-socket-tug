@@ -1,29 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <feGaussianBlur stdDeviation="7" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <filter id="whiteGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <feGaussianBlur stdDeviation="3.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-  <!-- 粗线逆时针回零圆弧（平滑衔接箭头） -->
-  <path d="M 60 164 A 76 76 0 1 0 70 78"
-        fill="none" stroke="#FFFFFF" stroke-width="24"
-        stroke-linecap="round" filter="url(#whiteGlow)"/>
-  <!-- 逆时针回零箭头尖 -->
-  <polyline points="62,38 66,84 112,80"
-            fill="none" stroke="#FFFFFF" stroke-width="24"
-            stroke-linecap="round" stroke-linejoin="round" filter="url(#whiteGlow)"/>
-  <!-- 中心冰蓝归零原点 -->
-  <circle cx="128" cy="128" r="24"
-          fill="#4FD8FF" filter="url(#cyanGlow)"/>
+  <!-- SpsTug_Icon_Reset: Flat dark-charcoal circle badge + crisp 270-deg counter-clockwise reset arrow & center dot -->
+  <circle cx="128" cy="128" r="118" fill="#2F3640"/>
+
+  <!-- 270-deg bold white arc centered at (128,134), r=60: starts at 9 o'clock (68,134), sweeps CCW (down->right->up) to 12 o'clock (128,74) -->
+  <path d="M 68 134
+           A 60 60 0 1 0 128 74"
+        fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+
+  <!-- Symmetric bold arrowhead at 12 o'clock pointing left along exact CCW tangent -->
+  <path d="M 96 74
+           L 134 45
+           L 134 103 Z"
+        fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Solid white center origin dot -->
+  <circle cx="128" cy="134" r="19" fill="#FFFFFF"/>
 </svg>

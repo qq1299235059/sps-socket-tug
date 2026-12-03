@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using Vrc.SpsSocketTug.Editor.Core;
 
 namespace Vrc.SpsSocketTug.Editor.Backends.PathA
 {
@@ -15,7 +16,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
     ///  1. 通过 AssetDatabase.GetAssetPath(original.shader) 直接定位原着色器源文件
     ///     （锁定材质直接读取 ~500 KB 的锁定副本，编译只需数秒；解锁材质读取包内原文件）；
     ///  2. 以「源文件内容哈希 + 核心模板哈希 + 生成器版本」作为内容寻址缓存键，
-    ///     生成到 Assets/SpsSocketTug_GeneratedCache/PoiyomiTess/&lt;hash&gt;/，重复构建 0 毫秒复用；
+    ///     生成到 Assets/Generated/SpsSocketTugCache/PoiyomiTess/&lt;hash&gt;/，重复构建 0 毫秒复用；
     ///  3. 仅在 Properties 注入 SPS 参数、移除 CustomEditor "Thry.ShaderEditor" 防止上传期被覆写，
     ///     并在每个含 `#pragma vertex vert` 且含 `VertexOut vert(appdata` 的 Pass 中替换顶点入口为
     ///     spsTugPoiTessVert/Hull/Domain 并引入 SpsTugPoiyomiTess.hlsl；
@@ -25,12 +26,30 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
     internal static class PoiyomiTessShaderGenerator
     {
         public const string PackagePath = "Packages/com.vrc.sps-socket-tug";
-        public const string CacheRoot = "Assets/SpsSocketTug_GeneratedCache/PoiyomiTess";
+        public const string CacheRoot = SpsTugConstants.GeneratedFolder + "/PoiyomiTess";
+        private const string LegacyCacheRoot = SpsTugConstants.LegacyGeneratedFolder + "/PoiyomiTess";
         private const string ShaderPrefix = "Hidden/SpsSocketTug/PoiTess_";
         private const string TessIncludeDirective = "#include \"Packages/com.vrc.sps-socket-tug/Shaders/Templates/Poiyomi/SpsTugPoiyomiTess.hlsl\"";
 
         /// <summary>生成器逻辑版本：修改注入策略时递增，使旧缓存自动失效。</summary>
         private const string GeneratorVersion = "v2";
+
+        /// <summary>清空当前与旧版本的 Poiyomi 细分着色器磁盘缓存。</summary>
+        public static bool ClearCache()
+        {
+            var deleted = false;
+            if (AssetDatabase.IsValidFolder(CacheRoot) && AssetDatabase.DeleteAsset(CacheRoot))
+            {
+                deleted = true;
+            }
+
+            if (AssetDatabase.IsValidFolder(LegacyCacheRoot) && AssetDatabase.DeleteAsset(LegacyCacheRoot))
+            {
+                deleted = true;
+            }
+
+            return deleted;
+        }
 
         private static readonly Regex VertexVertRegex = new Regex(
             @"(?<indent>[ \t]*)#pragma[ \t]+vertex[ \t]+vert\b",
