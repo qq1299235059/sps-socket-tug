@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="6.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="whiteGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- 原始表面参考基线（冰蓝虚线） -->
+  <line x1="36" y1="202" x2="220" y2="202"
+        stroke="#4FD8FF" stroke-opacity="0.58" stroke-width="10"
+        stroke-linecap="round" stroke-dasharray="14 16"/>
+  <!-- 向外拉出的皮肤弹性漏斗曲线（纯白粗线） -->
+  <path d="M 28 202 C 72 202, 88 188, 104 140 C 115 106, 141 106, 152 140 C 168 188, 184 202, 228 202"
+        fill="none" stroke="#FFFFFF" stroke-width="22"
+        stroke-linecap="round" stroke-linejoin="round" filter="url(#whiteGlow)"/>
+  <!-- 从拉扯顶点向上牵引的冰蓝粗箭头 -->
+  <g filter="url(#cyanGlow)" fill="none" stroke="#4FD8FF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="128" y1="120" x2="128" y2="38"/>
+    <polyline points="88,76 128,36 168,76"/>
+  </g>
+</svg>

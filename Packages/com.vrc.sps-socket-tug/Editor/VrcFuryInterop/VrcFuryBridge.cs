@@ -22,6 +22,21 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         private const string SpsPlugRadiusLocal = "__sps_plug_radius_local";
         private const string SpsVelocityLocal = "__sps_velocity_local";
 
+        private const string MenuIconsAssetDir = "Packages/com.vrc.sps-socket-tug/Editor/Resources/MenuIcons/";
+        private const string IconMenu = "SpsTug_Icon_Menu";
+        private const string IconToggle = "SpsTug_Icon_Toggle";
+        private const string IconRadius = "SpsTug_Icon_Radius";
+        private const string IconManualPull = "SpsTug_Icon_ManualPull";
+        private const string IconReset = "SpsTug_Icon_Reset";
+
+        private static Texture2D LoadMenuIcon(string iconName)
+        {
+            if (string.IsNullOrEmpty(iconName)) return null;
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(MenuIconsAssetDir + iconName + ".png");
+            if (tex != null) return tex;
+            return Resources.Load<Texture2D>("MenuIcons/" + iconName);
+        }
+
         /// <summary>
         /// 在组件节点下创建桥接物体，并写入 Full Controller + Inject Parameters。
         /// </summary>
@@ -185,6 +200,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
                         name = (hasWheel || hasManualWheel) ? "拉扯开关" : "SPS 拉扯开关",
+                        icon = LoadMenuIcon(IconToggle),
                         type = VRCExpressionsMenu.Control.ControlType.Toggle,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = bs.systemToggleParameter },
                         value = 1f
@@ -206,6 +222,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
                         name = "半径调节",
+                        icon = LoadMenuIcon(IconRadius),
                         type = VRCExpressionsMenu.Control.ControlType.RadialPuppet,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = string.Empty },
                         value = 1f,
@@ -246,6 +263,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
                         name = "手动拉扯",
+                        icon = LoadMenuIcon(IconManualPull),
                         type = VRCExpressionsMenu.Control.ControlType.RadialPuppet,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = string.Empty },
                         value = 1f,
@@ -258,6 +276,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
                         name = "拉扯复位",
+                        icon = LoadMenuIcon(IconReset),
                         type = VRCExpressionsMenu.Control.ControlType.Button,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = resetParam },
                         value = 1f
@@ -281,6 +300,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                         new VRCExpressionsMenu.Control
                         {
                             name = folderName,
+                            icon = LoadMenuIcon(IconMenu),
                             type = VRCExpressionsMenu.Control.ControlType.SubMenu,
                             subMenu = subMenu
                         }
@@ -446,6 +466,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             var ctrl = new VRCExpressionsMenu.Control
             {
                 name = displayName,
+                icon = LoadMenuIcon(IconMenu),
                 type = VRCExpressionsMenu.Control.ControlType.SubMenu,
                 subMenu = subMenu
             };

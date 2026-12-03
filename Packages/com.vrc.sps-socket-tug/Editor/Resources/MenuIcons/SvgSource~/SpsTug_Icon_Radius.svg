@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="6.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="whiteGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- 内圈参考小口径（冰蓝虚线） -->
+  <circle cx="128" cy="128" r="20"
+          fill="none" stroke="#4FD8FF" stroke-opacity="0.62" stroke-width="9"
+          stroke-dasharray="9 10" stroke-linecap="round"/>
+  <!-- 中心张开半径圆环（纯白粗线） -->
+  <circle cx="128" cy="128" r="45"
+          fill="none" stroke="#FFFFFF" stroke-width="20"
+          filter="url(#whiteGlow)"/>
+  <!-- 四向对角扩张箭头（与白环保留微小间距，小尺寸下轮廓更利落） -->
+  <g filter="url(#cyanGlow)" fill="none" stroke="#4FD8FF" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="172" y1="84" x2="216" y2="40"/>
+    <polyline points="180,40 216,40 216,76"/>
+    <line x1="84" y1="84" x2="40" y2="40"/>
+    <polyline points="76,40 40,40 40,76"/>
+    <line x1="172" y1="172" x2="216" y2="216"/>
+    <polyline points="180,216 216,216 216,180"/>
+    <line x1="84" y1="172" x2="40" y2="216"/>
+    <polyline points="76,216 40,216 40,180"/>
+  </g>
+</svg>

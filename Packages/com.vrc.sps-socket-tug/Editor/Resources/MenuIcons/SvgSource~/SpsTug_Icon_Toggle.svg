@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="whiteGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- 粗线电源外环（顶部留口，视觉居中） -->
+  <path d="M 181 80 A 78 78 0 1 1 75 80"
+        fill="none" stroke="#FFFFFF" stroke-width="24"
+        stroke-linecap="round" filter="url(#whiteGlow)"/>
+  <!-- 冰蓝发光竖杠 -->
+  <line x1="128" y1="34" x2="128" y2="124"
+        stroke="#4FD8FF" stroke-width="24"
+        stroke-linecap="round" filter="url(#cyanGlow)"/>
+</svg>

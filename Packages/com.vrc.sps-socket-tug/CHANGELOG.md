@@ -12,6 +12,26 @@
 
 ---
 
+## [1.2.1] — 内置粗线无底框 SVG 轮盘菜单图标 & 修复测试程序集 `VRC` 命名空间编译报错
+
+### Added
+
+- **全套 5 枚游戏内轮盘菜单专用图标（纯白粗线 + 冰蓝发光点缀，无圆形底框，全透明 256×256 PNG）**：
+  - 使用手写 SVG 矢量绘制并无损双底 Alpha 抠图导出，源码归档于 `Editor/Resources/MenuIcons/SvgSource~/`，运行时图标位于 `Editor/Resources/MenuIcons/`（无压缩透明通道）：
+    - `SpsTug_Icon_Menu.png`（`SPS 拉扯` 子菜单）：向外拉出的皮肤弹性漏斗曲面 + 冰蓝牵引箭头；
+    - `SpsTug_Icon_Toggle.png`（`拉扯开关`）：粗线电源环 + 冰蓝发光开关竖杠；
+    - `SpsTug_Icon_Radius.png`（`半径调节`）：中心开口圆环 + 虚线小口径基准 + 四向扩张箭头；
+    - `SpsTug_Icon_ManualPull.png`（`手动拉扯`）：270° 发光进度轮盘滑块 + 中心弹性拉扯波峰与上拉箭头；
+    - `SpsTug_Icon_Reset.png`（`拉扯复位`）：粗线逆时针回零箭头 + 中心冰蓝归零原点；
+  - [VrcFuryBridge.cs] 自动加载并绑定所有 5 个菜单控件图标（兼容 Modular Avatar 与 VRCFury 菜单系统）。
+
+### Fixed
+
+- **修复其他工程安装 `v1.2.0` 时 `TugAnimatorGeneratorTests.cs` 报 `CS0246: The type or namespace name 'VRC' could not be found` 的编译错误**：
+  - [Vrc.SpsSocketTug.Editor.Tests.asmdef] 补齐 `VRC.SDKBase`、`VRC.SDK3A` 程序集引用以及 `overrideReferences: true` 所需的 `VRCSDKBase.dll`、`VRCSDK3A.dll` 预编译引用，独立三程序集严格编译 0 警告通过。
+
+---
+
 ## [1.2.0] — 内部抽拔强粘连与手动摆拍轮盘（含 SPS 屏蔽与零位复位按钮）
 
 ### Added

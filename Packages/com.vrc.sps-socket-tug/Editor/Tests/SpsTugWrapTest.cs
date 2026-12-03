@@ -216,6 +216,15 @@ namespace Vrc.SpsSocketTug.Editor.Tests
                 {
                     failures.Add("构建后表达式菜单中未找到拉扯复位 Button 控件（" + ManualResetParam + "）");
                 }
+
+                // 图标非空回归：确保内置 5 枚 SVG 导出 PNG 图标均正确绑定到菜单控件
+                foreach (var c in toggleControls.Concat(radialControls).Concat(manualRadialControls).Concat(resetButtonControls))
+                {
+                    if (c.icon == null)
+                    {
+                        failures.Add("菜单控件缺少图标：" + c.name);
+                    }
+                }
                 if (toggleControls.Count == 0)
                 {
                     failures.Add("构建后表达式菜单中未找到总开关 Toggle（" + ToggleParam + "）");
