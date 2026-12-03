@@ -27,6 +27,14 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         /// 轮盘 &gt; 0.005 时屏蔽一切 SPS 触发并由手动轮盘接管；归零（&lt; 0.005）后立即恢复 SPS 触发。
         /// </summary>
         internal const float ManualWheelActiveThreshold = 0.005f;
+
+        /// <summary>
+        /// VRCFury SPS 未吸附时将 __sps_depth_local 恒置为 100；一旦发生吸附触发立即落入 &lt; 1.0 范围。
+        /// 使用 10 / 50 的宽迟滞阈值，让半径调节轮盘精准仅在 SPS 吸附期间生效且零抖动。
+        /// </summary>
+        internal const float SpsAttachEnterDepth = 10f;
+        internal const float SpsAttachExitDepth = 50f;
+
         public static AnimatorController CreateController(string name)
         {
             var controller = new AnimatorController { name = name };
@@ -35,7 +43,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             {
                 name = SpsTugConstants.ParamDepth,
                 type = AnimatorControllerParameterType.Float,
-                defaultFloat = 1f
+                defaultFloat = 100f
             });
             controller.AddParameter(new AnimatorControllerParameter
             {
@@ -188,7 +196,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         }
 
         // ------------------------------------------------------------------
-        // 纯单形态键轮盘层（标准 Override 层：0~100% 直接驱动选中的单个形态键，不干涉任何拉扯逻辑）
+        // 纯单形态键半径轮盘层（标准 Override 层：仅在 SPS 吸附触发或手动摆拍时生效，
+        // 脱离吸附自动平滑归零；不干涉任何牵引形变逻辑）
         // ------------------------------------------------------------------
         private static void BuildPlugFitLayer(AnimatorController controller, SpsTugInstance inst)
         {
@@ -199,6 +208,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             var renderer = ResolvePreTugRenderer(inst, bs);
             if (renderer == null) return;
 
+            var hasToggle = TryGetSystemToggleParam(controller, inst, out var toggleParam);
+            var hasManual = TryGetManualPullWheelParams(controller, inst, out var manualParam, out _);
             var path = AnimationUtility.CalculateTransformPath(renderer.transform, inst.AvatarRoot.transform);
 
             var sm = new AnimatorStateMachine { name = "Tug/PlugFit StateMachine" };
@@ -210,6 +221,9 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 blendingMode = AnimatorLayerBlendingMode.Override
             };
             controller.AddLayer(layer);
+
+            var clipIdle = NewClip("Tug_PlugFit_Idle", 1f / 60f);
+            SetBlendShapeWeight(clipIdle, path, bs.preTugBlendShapeName, 0f, 1f / 60f);
 
             var clipLow = NewClip("Tug_PlugFit_Min", 1f / 60f);
             var clipHigh = NewClip("Tug_PlugFit_Max", 1f / 60f);
@@ -227,10 +241,59 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             tree.AddChild(clipLow, 0f);
             tree.AddChild(clipHigh, 1f);
 
-            var activeState = sm.AddState("WheelActive", new Vector3(240, 120, 0));
+            var idleState = sm.AddState("Idle", new Vector3(240, 60, 0));
+            idleState.motion = clipIdle;
+            idleState.writeDefaultValues = true;
+
+            var activeState = sm.AddState("Attached", new Vector3(240, 170, 0));
             activeState.motion = tree;
             activeState.writeDefaultValues = true;
-            sm.defaultState = activeState;
+
+            sm.defaultState = idleState;
+
+            // Idle -> Attached：SPS 发生吸附触发时（__sps_depth_local 从 100 落入 < 10）平滑生效
+            var onAttach = idleState.AddTransition(activeState);
+            onAttach.hasExitTime = false;
+            onAttach.duration = 0.08f;
+            SetInterruptible(onAttach, TransitionInterruptionSource.Source);
+            onAttach.AddCondition(AnimatorConditionMode.Less, SpsAttachEnterDepth, SpsTugConstants.ParamDepth);
+            if (hasToggle) onAttach.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
+
+            // 若开启了手动摆拍轮盘，摆拍期间也同步允许口径轮盘生效，方便拍照搭配
+            if (hasManual)
+            {
+                var onManual = idleState.AddTransition(activeState);
+                onManual.hasExitTime = false;
+                onManual.duration = 0.08f;
+                SetInterruptible(onManual, TransitionInterruptionSource.Source);
+                onManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
+                if (hasToggle) onManual.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
+            }
+
+            // Attached -> Idle：SPS 脱离吸附（__sps_depth_local 回到 100 > 50）且未在手动摆拍时平滑关闭归零
+            var onDetach = activeState.AddTransition(idleState);
+            onDetach.hasExitTime = false;
+            onDetach.duration = 0.10f;
+            SetInterruptible(onDetach, TransitionInterruptionSource.Source);
+            onDetach.AddCondition(AnimatorConditionMode.Greater, SpsAttachExitDepth, SpsTugConstants.ParamDepth);
+            if (hasManual) onDetach.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
+
+            // 总开关关闭时立即归零
+            if (hasToggle)
+            {
+                var onToggleOff = activeState.AddTransition(idleState);
+                onToggleOff.hasExitTime = false;
+                onToggleOff.duration = 0.05f;
+                SetInterruptible(onToggleOff, TransitionInterruptionSource.Source);
+                onToggleOff.AddCondition(AnimatorConditionMode.IfNot, 0f, toggleParam);
+            }
+        }
+
+        private static void SetInterruptible(AnimatorStateTransition tr, TransitionInterruptionSource source)
+        {
+            if (tr == null) return;
+            tr.interruptionSource = source;
+            tr.orderedInterruption = false;
         }
 
         private static Renderer ResolvePreTugRenderer(SpsTugInstance inst, Vrc.SpsSocketTug.SpsTugBlendShapeSettings bs)
@@ -505,50 +568,59 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             var releaseDepth = binding.EffectiveReleaseDepth;
             var emergencyDepth = Mathf.Max(releaseDepth + 0.15f, releaseDepth * 4f);
-            var snapDuration = binding.Kind == SpsTugTargetKind.BoneTransform ? 0f : 0.02f;
+            // 脱钩瞬间原状态已处于 100% 满牵引，SnapBounce 第 0 帧同样从 100% 起跳，
+            // 使用 0s 瞬切既无视觉跳变，又彻底消除中速过极限时的过渡滞涩感。
+            const float snapDuration = 0f;
 
             // Idle -> Latched：必须总开关开启、未处于手动摆拍模式且曾经真正插入才上锁
             var enter = idleState.AddTransition(latchedState);
             enter.hasExitTime = false;
             enter.duration = 0.04f;
+            SetInterruptible(enter, TransitionInterruptionSource.Source);
             enter.AddCondition(AnimatorConditionMode.Less, binding.LatchEnterDepth, SpsTugConstants.ParamDepth);
             if (hasToggle) enter.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
             if (hasManual) enter.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
 
-            // Latched -> SnapBounce：超过脱钩极限位置后立刻脱钩回弹
+            // Latched -> SnapBounce（最高优先级 #1）：超过脱钩极限位置后 0 延迟立刻脱钩回弹
             var snap = latchedState.AddTransition(snapState);
             snap.hasExitTime = false;
             snap.duration = snapDuration;
             snap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
-            // Latched <-> InternalDrag：深处开始往外拔时立刻触发强粘连拉扯并持续锁持，
-            // 停顿也不会掉回，直到往回推、拉穿极限弹回或关闭总开关
+            // Latched <-> InternalDrag：深处开始往外拔时立刻触发粘连牵引并持续锁持；
+            // 向内推回时通过较柔和的 internalDragReleaseDuration（默认 0.35s）缓动回落，
+            // 且全部过渡均开启 SourceThenDestination 抢占，确保任何速度下越过极限环都 0ms 瞬断回弹、零滞涩！
             if (internalDragState != null)
             {
                 var triggerVel = Mathf.Clamp(dynamics.internalDragTriggerVelocity, 0.002f, 0.5f);
-                var pushBackVel = Mathf.Max(0.01f, triggerVel * 0.75f);
-                var dragBlend = Mathf.Clamp(dynamics.internalDragBlendDuration, 0.02f, 0.4f);
+                var pushBackVel = Mathf.Max(0.02f, triggerVel * 1.1f);
+                var dragEngageBlend = Mathf.Clamp(dynamics.internalDragBlendDuration, 0.02f, 0.4f);
+                var dragReleaseEase = Mathf.Clamp(dynamics.internalDragReleaseDuration, 0.05f, 0.8f);
+
+                // InternalDrag -> SnapBounce 必须排在第一位（最高优先级）
+                var dragToSnap = internalDragState.AddTransition(snapState);
+                dragToSnap.hasExitTime = false;
+                dragToSnap.duration = snapDuration;
+                dragToSnap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
                 var toDrag = latchedState.AddTransition(internalDragState);
                 toDrag.hasExitTime = false;
-                toDrag.duration = dragBlend;
+                toDrag.duration = dragEngageBlend;
+                SetInterruptible(toDrag, TransitionInterruptionSource.SourceThenDestination);
                 toDrag.AddCondition(AnimatorConditionMode.Greater, triggerVel, SpsTugConstants.ParamVelocity);
                 if (hasToggle) toDrag.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
                 if (hasManual) toDrag.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
 
                 var dragBackToLatched = internalDragState.AddTransition(latchedState);
                 dragBackToLatched.hasExitTime = false;
-                dragBackToLatched.duration = dragBlend;
+                dragBackToLatched.duration = dragReleaseEase;
+                SetInterruptible(dragBackToLatched, TransitionInterruptionSource.SourceThenDestination);
                 dragBackToLatched.AddCondition(AnimatorConditionMode.Less, -pushBackVel, SpsTugConstants.ParamVelocity);
-
-                var dragToSnap = internalDragState.AddTransition(snapState);
-                dragToSnap.hasExitTime = false;
-                dragToSnap.duration = snapDuration;
-                dragToSnap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
                 var dragEmergencyUnlatch = internalDragState.AddTransition(idleState);
                 dragEmergencyUnlatch.hasExitTime = false;
-                dragEmergencyUnlatch.duration = 0.08f;
+                dragEmergencyUnlatch.duration = 0.06f;
+                SetInterruptible(dragEmergencyUnlatch, TransitionInterruptionSource.Source);
                 dragEmergencyUnlatch.AddCondition(AnimatorConditionMode.Greater, emergencyDepth, SpsTugConstants.ParamDepth);
 
                 if (hasToggle)
@@ -560,32 +632,35 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 }
             }
 
-            // Latched <-> Wrap：恒定权重修正形态键的触发状态（在到达起拉位置时平滑开启）
+            // Latched <-> Wrap：恒定权重修正形态键的触发状态（SnapBounce 同样排第一位，过渡可被抢占）
             if (wrapState != null)
             {
-                var toWrap = latchedState.AddTransition(wrapState);
-                toWrap.hasExitTime = false;
-                toWrap.duration = 0.06f;
-                toWrap.AddCondition(AnimatorConditionMode.Greater, binding.PullStartDepth, SpsTugConstants.ParamDepth);
-
-                var backToLatched = wrapState.AddTransition(latchedState);
-                backToLatched.hasExitTime = false;
-                backToLatched.duration = 0.06f;
-                backToLatched.AddCondition(AnimatorConditionMode.Less, binding.PullStartDepth, SpsTugConstants.ParamDepth);
-
                 var wrapToSnap = wrapState.AddTransition(snapState);
                 wrapToSnap.hasExitTime = false;
                 wrapToSnap.duration = snapDuration;
                 wrapToSnap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
+                var toWrap = latchedState.AddTransition(wrapState);
+                toWrap.hasExitTime = false;
+                toWrap.duration = 0.06f;
+                SetInterruptible(toWrap, TransitionInterruptionSource.SourceThenDestination);
+                toWrap.AddCondition(AnimatorConditionMode.Greater, binding.PullStartDepth, SpsTugConstants.ParamDepth);
+
+                var backToLatched = wrapState.AddTransition(latchedState);
+                backToLatched.hasExitTime = false;
+                backToLatched.duration = 0.06f;
+                SetInterruptible(backToLatched, TransitionInterruptionSource.SourceThenDestination);
+                backToLatched.AddCondition(AnimatorConditionMode.Less, binding.PullStartDepth, SpsTugConstants.ParamDepth);
+
                 if (internalDragState != null)
                 {
                     var triggerVel = Mathf.Clamp(dynamics.internalDragTriggerVelocity, 0.002f, 0.5f);
-                    var dragBlend = Mathf.Clamp(dynamics.internalDragBlendDuration, 0.02f, 0.4f);
+                    var dragEngageBlend = Mathf.Clamp(dynamics.internalDragBlendDuration, 0.02f, 0.4f);
 
                     var wrapToDrag = wrapState.AddTransition(internalDragState);
                     wrapToDrag.hasExitTime = false;
-                    wrapToDrag.duration = dragBlend;
+                    wrapToDrag.duration = dragEngageBlend;
+                    SetInterruptible(wrapToDrag, TransitionInterruptionSource.SourceThenDestination);
                     wrapToDrag.AddCondition(AnimatorConditionMode.Greater, triggerVel, SpsTugConstants.ParamVelocity);
                     if (hasToggle) wrapToDrag.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
                     if (hasManual) wrapToDrag.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
@@ -606,12 +681,14 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 var idleToManual = idleState.AddTransition(manualState);
                 idleToManual.hasExitTime = false;
                 idleToManual.duration = 0.04f;
+                SetInterruptible(idleToManual, TransitionInterruptionSource.Source);
                 idleToManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
                 if (hasToggle) idleToManual.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
 
                 var latchedToManual = latchedState.AddTransition(manualState);
                 latchedToManual.hasExitTime = false;
                 latchedToManual.duration = 0.04f;
+                SetInterruptible(latchedToManual, TransitionInterruptionSource.Source);
                 latchedToManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
 
                 if (internalDragState != null)
@@ -619,6 +696,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     var dragToManual = internalDragState.AddTransition(manualState);
                     dragToManual.hasExitTime = false;
                     dragToManual.duration = 0.04f;
+                    SetInterruptible(dragToManual, TransitionInterruptionSource.Source);
                     dragToManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
                 }
 
@@ -627,17 +705,20 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     var wrapToManual = wrapState.AddTransition(manualState);
                     wrapToManual.hasExitTime = false;
                     wrapToManual.duration = 0.04f;
+                    SetInterruptible(wrapToManual, TransitionInterruptionSource.Source);
                     wrapToManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
                 }
 
                 var snapToManual = snapState.AddTransition(manualState);
                 snapToManual.hasExitTime = false;
                 snapToManual.duration = 0.04f;
+                SetInterruptible(snapToManual, TransitionInterruptionSource.Source);
                 snapToManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
 
                 var manualToIdle = manualState.AddTransition(idleState);
                 manualToIdle.hasExitTime = false;
                 manualToIdle.duration = 0.06f;
+                SetInterruptible(manualToIdle, TransitionInterruptionSource.Source);
                 manualToIdle.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
 
                 if (hasToggle)
@@ -659,6 +740,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             var reinsert = snapState.AddTransition(latchedState);
             reinsert.hasExitTime = false;
             reinsert.duration = 0.05f;
+            SetInterruptible(reinsert, TransitionInterruptionSource.Source);
             reinsert.AddCondition(AnimatorConditionMode.Less, binding.LatchEnterDepth, SpsTugConstants.ParamDepth);
             if (hasToggle) reinsert.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
             if (hasManual) reinsert.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
@@ -666,7 +748,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             // 兜底：从锁存态直接回落到未插状态（例如 Socket 被瞬移到远处）
             var unlatch = latchedState.AddTransition(idleState);
             unlatch.hasExitTime = false;
-            unlatch.duration = 0.08f;
+            unlatch.duration = 0.06f;
+            SetInterruptible(unlatch, TransitionInterruptionSource.Source);
             unlatch.AddCondition(AnimatorConditionMode.Greater, emergencyDepth, SpsTugConstants.ParamDepth);
 
             // 总开关关闭时立即强制归零
@@ -685,7 +768,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         }
 
         // ------------------------------------------------------------------
-        // Layer 1: 半径 / 速度透传（仅路径 A 材质属性，手动摆拍开启时冻结）
+        // Layer 1: 半径 / 速度透传（仅路径 A 材质属性，过极限回弹或手动摆拍期间自动静默）
         // ------------------------------------------------------------------
         private static void BuildDynamicLayer(AnimatorController controller, SpsTugInstance inst, SpsTugAnimBinding binding)
         {
@@ -725,29 +808,43 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             state.writeDefaultValues = true;
             sm.defaultState = state;
 
+            // 过脱钩极限或手动摆拍时静默速度尾流（避免平滑速度在 SnapBounce 期间反向拖拽产生滞涩）
+            var refRadius = inst != null && inst.Geometry != null
+                ? Mathf.Clamp(inst.Geometry.referencePlugRadius, 0.005f, 0.08f)
+                : 0.02f;
+            var freezeClip = NewClip("Tug_Dyn_NeutralFreeze", 1f / 60f);
+            var path = binding.RendererPath;
+            var type = binding.Renderer.GetType();
+            SetMaterialFloat(freezeClip, path, type, SpsTugConstants.PropPlugRadius, refRadius, 1f / 60f);
+            SetMaterialFloat(freezeClip, path, type, SpsTugConstants.PropSignedVelocity, 0f, 1f / 60f);
+
+            var freezeState = sm.AddState(hasManual ? "ManualFreeze" : "SnapFreeze", new Vector3(480, 120, 0));
+            freezeState.motion = freezeClip;
+            freezeState.writeDefaultValues = true;
+
+            var releaseDepth = binding.EffectiveReleaseDepth;
+            var toSnapFreeze = state.AddTransition(freezeState);
+            toSnapFreeze.hasExitTime = false;
+            toSnapFreeze.duration = 0.02f;
+            SetInterruptible(toSnapFreeze, TransitionInterruptionSource.Source);
+            toSnapFreeze.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
+
             if (hasManual)
             {
-                var refRadius = inst != null && inst.Geometry != null
-                    ? Mathf.Clamp(inst.Geometry.referencePlugRadius, 0.005f, 0.08f)
-                    : 0.02f;
-                var freezeClip = NewClip("Tug_Dyn_ManualFreeze", 1f / 60f);
-                var path = binding.RendererPath;
-                var type = binding.Renderer.GetType();
-                SetMaterialFloat(freezeClip, path, type, SpsTugConstants.PropPlugRadius, refRadius, 1f / 60f);
-                SetMaterialFloat(freezeClip, path, type, SpsTugConstants.PropSignedVelocity, 0f, 1f / 60f);
+                var toManualFreeze = state.AddTransition(freezeState);
+                toManualFreeze.hasExitTime = false;
+                toManualFreeze.duration = 0.04f;
+                SetInterruptible(toManualFreeze, TransitionInterruptionSource.Source);
+                toManualFreeze.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
+            }
 
-                var freezeState = sm.AddState("ManualFreeze", new Vector3(480, 120, 0));
-                freezeState.motion = freezeClip;
-                freezeState.writeDefaultValues = true;
-
-                var toFreeze = state.AddTransition(freezeState);
-                toFreeze.hasExitTime = false;
-                toFreeze.duration = 0.04f;
-                toFreeze.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
-
-                var backTrack = freezeState.AddTransition(state);
-                backTrack.hasExitTime = false;
-                backTrack.duration = 0.04f;
+            var backTrack = freezeState.AddTransition(state);
+            backTrack.hasExitTime = false;
+            backTrack.duration = 0.04f;
+            SetInterruptible(backTrack, TransitionInterruptionSource.Source);
+            backTrack.AddCondition(AnimatorConditionMode.Less, releaseDepth, SpsTugConstants.ParamDepth);
+            if (hasManual)
+            {
                 backTrack.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
             }
         }
@@ -793,11 +890,13 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 }
                 else if (entry.scaleWithPull)
                 {
+                    var t1 = length * 0.42f;
+                    var slope = -maxW / Mathf.Max(1e-4f, t1) * 1.4f;
                     SetCurve(clip, path, typeof(SkinnedMeshRenderer), "blendShape." + entry.blendShapeName, new AnimationCurve(new[]
                     {
-                        new Keyframe(0f, maxW),
-                        new Keyframe(length * 0.45f, 0f),
-                        new Keyframe(length, 0f)
+                        new Keyframe(0f, maxW, 0f, slope),
+                        new Keyframe(t1, 0f, 0f, 0f),
+                        new Keyframe(length, 0f, 0f, 0f)
                     }));
                 }
                 else
@@ -837,9 +936,9 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             WriteSnapBlendShapeExtras(clip, inst, binding, length);
             var overshoot = Mathf.Clamp01(binding.SnapOvershoot);
 
-            // 关键帧：0s 保持满拉伸 -> 45% 快速回落并轻微反向过冲 -> 75% 二次微弱正向回弹 -> 100% 收敛归零
+            // 关键帧：0s 即刻以干脆初速度回弹（无平缓卡顿平台）-> 42% 到达反向过冲谷底 -> 75% 微弱二次回弹 -> 100% 归零
             var t0 = 0f;
-            var t1 = length * 0.45f;
+            var t1 = length * 0.42f;
             var t2 = length * 0.75f;
             var t3 = length;
 
@@ -849,12 +948,14 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 {
                     var path = binding.RendererPath;
                     var type = binding.Renderer.GetType();
+                    var trough = -overshoot * 0.35f;
+                    var launchSlope = (trough - 1f) / Mathf.Max(1e-4f, t1) * 1.35f;
                     SetMaterialFloatCurve(clip, path, type, SpsTugConstants.PropPullLatch, new[]
                     {
-                        new Keyframe(t0, 1f),
-                        new Keyframe(t1, -overshoot * 0.35f),
-                        new Keyframe(t2, overshoot * 0.12f),
-                        new Keyframe(t3, 0f)
+                        new Keyframe(t0, 1f, 0f, launchSlope),
+                        new Keyframe(t1, trough, 0f, 0f),
+                        new Keyframe(t2, overshoot * 0.12f, 0f, 0f),
+                        new Keyframe(t3, 0f, 0f, 0f)
                     });
                     SetMaterialFloat(clip, path, type, SpsTugConstants.PropDepth, binding.EffectiveReleaseDepth, length);
                     SetMaterialFloat(clip, path, type, SpsTugConstants.PropPlugRadius, 0.02f, length);
@@ -863,20 +964,23 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 }
 
                 case SpsTugTargetKind.BlendShape:
+                {
+                    var pullSlope = -100f / Mathf.Max(1e-4f, t1) * 1.4f;
                     SetBlendShapeCurve(clip, binding, new[]
                     {
-                        new Keyframe(t0, 100f),
-                        new Keyframe(t1, 0f),
-                        new Keyframe(t3, 0f)
+                        new Keyframe(t0, 100f, 0f, pullSlope),
+                        new Keyframe(t1, 0f, 0f, 0f),
+                        new Keyframe(t3, 0f, 0f, 0f)
                     });
                     SetBlendShapePushInCurve(clip, binding, new[]
                     {
-                        new Keyframe(t0, 0f),
-                        new Keyframe(t1, overshoot * 45f),
-                        new Keyframe(t2, overshoot * 12f),
-                        new Keyframe(t3, 0f)
+                        new Keyframe(t0, 0f, 0f, 0f),
+                        new Keyframe(t1, overshoot * 45f, 0f, 0f),
+                        new Keyframe(t2, overshoot * 12f, 0f, 0f),
+                        new Keyframe(t3, 0f, 0f, 0f)
                     });
                     break;
+                }
 
                 case SpsTugTargetKind.BoneTransform:
                     SetBoneOffsetCurve(clip, binding, new[]

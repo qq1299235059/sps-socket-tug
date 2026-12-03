@@ -62,6 +62,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             src.dynamics.internalDragStrength = 0.82f;
             src.dynamics.internalDragTriggerVelocity = 0.035f;
             src.dynamics.internalDragBlendDuration = 0.16f;
+            src.dynamics.internalDragReleaseDuration = 0.42f;
             src.dynamics.enableVelocityFriction = false;
             src.dynamics.pushInStrength = 0.48f;
             src.dynamics.velocityPullBoost = 0.022f;
@@ -144,6 +145,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.AreEqual(0.82f, dst.dynamics.internalDragStrength, 1e-5f);
             Assert.AreEqual(0.035f, dst.dynamics.internalDragTriggerVelocity, 1e-5f);
             Assert.AreEqual(0.16f, dst.dynamics.internalDragBlendDuration, 1e-5f);
+            Assert.AreEqual(0.42f, dst.dynamics.internalDragReleaseDuration, 1e-5f);
             Assert.IsFalse(dst.dynamics.enableVelocityFriction);
             Assert.AreEqual(0.44f, dst.dynamics.snapOvershootBounce, 1e-5f);
             Assert.AreEqual(14.5f, dst.tessellation.maxTessellationFactor, 1e-4f);

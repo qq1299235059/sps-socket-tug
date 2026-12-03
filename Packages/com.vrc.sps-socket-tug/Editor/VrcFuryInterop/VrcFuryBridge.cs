@@ -199,7 +199,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
-                        name = (hasWheel || hasManualWheel) ? "拉扯开关" : "SPS 拉扯开关",
+                        name = (hasWheel || hasManualWheel) ? "牵引开关" : "SPS 牵引开关",
                         icon = LoadMenuIcon(IconToggle),
                         type = VRCExpressionsMenu.Control.ControlType.Toggle,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = bs.systemToggleParameter },
@@ -262,7 +262,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
-                        name = "手动拉扯",
+                        name = "手动牵引",
                         icon = LoadMenuIcon(IconManualPull),
                         type = VRCExpressionsMenu.Control.ControlType.RadialPuppet,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = string.Empty },
@@ -275,7 +275,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
                     controlList.Add(new VRCExpressionsMenu.Control
                     {
-                        name = "拉扯复位",
+                        name = "牵引复位",
                         icon = LoadMenuIcon(IconReset),
                         type = VRCExpressionsMenu.Control.ControlType.Button,
                         parameter = new VRCExpressionsMenu.Control.Parameter { name = resetParam },

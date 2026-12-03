@@ -28,6 +28,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private const string DeformPrefKey = "SpsTug_PreviewDeform";
         private const string SubdivPrefKey = "SpsTug_PreviewSubdiv";
         private const string AxisPrefKey = "SpsTug_PreviewAxis";
+        private const string FoldDiagramsPrefKey = "SpsTug_Fold_Diagrams";
+        private const string FoldGeoPrefKey = "SpsTug_Fold_Geo";
+        private const string FoldExtraPrefKey = "SpsTug_Fold_Extra";
+        private const string FoldDynPrefKey = "SpsTug_Fold_Dyn";
+        private const string FoldAdvPrefKey = "SpsTug_Fold_Adv";
 
         private static string T(string zh, string ja, string en, string ko) => SpsTugL10n.T(zh, ja, en, ko);
 
@@ -77,15 +82,15 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private Button _chipAxis;
         private Label _previewStatusLabel;
 
-        // Tab 1: 拉扯设置
+        // Tab 1: 牵引设置
         private PullLifecycleDiagram _lifecycleDiagram;
         private CurveAndBounceDiagram _curvesDiagram;
         private Slider _slMaxPull, _slSnapRelease, _slPullStart, _slLatchEnter, _slFalloff;
         private Label _lbMaxPull, _lbSnapRelease, _lbPullStart, _lbLatchEnter, _lbFalloff;
         private Toggle _tgInternalDrag;
         private VisualElement _internalDragGroup;
-        private Slider _slInternalDragStrength, _slInternalDragVel, _slInternalDragBlend;
-        private Label _lbInternalDragStrength, _lbInternalDragVel, _lbInternalDragBlend;
+        private Slider _slInternalDragStrength, _slInternalDragVel, _slInternalDragBlend, _slInternalDragRelease;
+        private Label _lbInternalDragStrength, _lbInternalDragVel, _lbInternalDragBlend, _lbInternalDragRelease;
         private Toggle _tgVelocityFriction;
         private VisualElement _velocityGroup;
         private Slider _slPushIn, _slVelBoost, _slVelSmooth, _slSnapDur, _slSnapBounce;
@@ -232,6 +237,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private void RebuildRootContent()
         {
             _root.Clear();
+            SpsTugUIBind.ApplyLanguageFont(_root);
             _extraListStructureSig = int.MinValue;
             _extraItemWidgets.Clear();
 
@@ -270,7 +276,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             var title = new Label("SPS Socket Tug");
             title.AddToClassList("sps-hero-title");
-            var ver = new Label("v1.2");
+            var ver = new Label("v1.3");
             ver.AddToClassList("sps-version-pill");
             titleGroup.Add(title);
             titleGroup.Add(ver);
@@ -338,9 +344,9 @@ namespace Vrc.SpsSocketTug.Editor.UI
             string[] labels =
             {
                 T("基础设置", "基本設定", "Setup", "기본 설정"),
-                T("拉扯设置", "引っ張り設定", "Pull Settings", "당김 설정"),
-                T("菜单与适配", "メニュー調整", "Menu & Fit", "메뉴 · 맞춤"),
-                T("变形模式", "変形モード", "Deform Mode", "변형 모드")
+                T("牵引设置", "牽引設定", "Traction", "견인 설정"),
+                T("菜单与控制", "メニュー制御", "Menu & Controls", "메뉴 · 제어"),
+                T("变形模式", "変形モード", "Backend", "변형 모드")
             };
             for (var i = 0; i < labels.Length; i++)
             {
@@ -477,10 +483,10 @@ namespace Vrc.SpsSocketTug.Editor.UI
             meshBlock.Add(_submeshRow);
             card.Add(meshBlock);
 
-            // ③ Stretch Mask + 缩略图预览 + 绘制规范入口
+            // ③ Stretch Mask + 缩略图预览
             var maskBlock = new VisualElement();
             maskBlock.AddToClassList("sps-slot-block");
-            maskBlock.Add(CreateSlotHeader(T("③ 拉扯区域遮罩", "③ 引っ張りマスク", "③ Stretch Mask", "③ 당김 영역 마스크"), string.Empty, out _maskMetaLabel));
+            maskBlock.Add(CreateSlotHeader(T("③ 牵引区域遮罩", "③ 牽引エリアマスク", "③ Stretch Mask", "③ 견인 영역 마스크"), string.Empty, out _maskMetaLabel));
 
             var maskRow = new VisualElement();
             maskRow.AddToClassList("sps-mask-row");
@@ -500,13 +506,12 @@ namespace Vrc.SpsSocketTug.Editor.UI
             maskRight.Add(_maskField);
 
             var maskTools = new VisualElement();
-            maskTools.AddToClassList("sps-row-spread");
+            maskTools.AddToClassList("sps-row");
             maskTools.style.marginTop = 6;
 
             _maskChanSeg = new VisualElement();
             _maskChanSeg.AddToClassList("sps-seg-group");
-            _maskChanSeg.style.width = 124;
-            _maskChanSeg.style.marginRight = 6;
+            _maskChanSeg.style.flexGrow = 1;
             string[] chanLabels = { T("综合", "全て", "All", "전체"), "R", "G", "B" };
             for (var i = 0; i < 4; i++)
             {
@@ -517,17 +522,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 _maskChanSeg.Add(btn);
             }
 
-            var guideBtn = new Button(() => SpsMaskGuideWindow.OpenFor(FirstComponent))
-            {
-                text = T("绘制规范...", "描画ガイド...", "Mask Guide...", "제작 가이드..."),
-                tooltip = T("查看黑白灰度 / RGBA 遮罩的 UV0 绘制规范与导入要求", "グレースケール / RGBA マスクの UV0 描画ガイドを開く", "Open UV0 mask painting specification & import rules", "흑백 / RGBA 마스크 UV0 제작 가이드 보기")
-            };
-            guideBtn.AddToClassList("sps-btn");
-            guideBtn.style.marginLeft = 0;
-            guideBtn.style.flexGrow = 1;
-
             maskTools.Add(_maskChanSeg);
-            maskTools.Add(guideBtn);
             maskRight.Add(maskTools);
 
             maskRow.Add(maskRight);
@@ -579,8 +574,8 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var prevCard = CreateCard(T("Scene 实时预览", "Scene リアルタイムプレビュー", "Scene Live Preview", "Scene 실시간 미리보기"));
 
             prevCard.Add(SpsTugUIBind.CreateLabeledSlider(
-                T("预览拔出进度", "プレビュー引き抜き率", "Preview Pull", "미리보기 당김 정도"),
-                T("拖动滑杆在 Scene 视图实时预览拉出变形、细分网格与联动形态键（不修改资产）", "スライダーで Scene 上の変形・細分化・連動シェイプキーを非破壊プレビュー", "Drag to preview stretch, subdivision, and extra BlendShapes live in Scene View", "슬라이더로 Scene 뷰에서 변형, 세분화, 연동 블렌드셰이프를 실시간 미리보기"),
+                T("预览牵引进度", "プレビュー牽引度", "Preview Stretch", "미리보기 견인도"),
+                T("拖动滑杆在 Scene 视图实时预览牵引形变、细分网格与联动形态键（不修改资产）", "スライダーで Scene 上の変形・細分化・連動シェイプキーを非破壊プレビュー", "Drag to preview stretch, subdivision, and linked BlendShapes live in Scene View", "슬라이더로 Scene 뷰에서 변형, 세분화, 연동 블렌드셰이프를 실시간 미리보기"),
                 0f, 1f,
                 v => FormatPreviewStretch(v),
                 out _previewStretchSlider,
@@ -597,13 +592,13 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 SceneView.RepaintAll();
             });
 
-            // 快捷拉出档位
+            // 快捷牵引档位
             var quickStretchRow = new VisualElement();
             quickStretchRow.AddToClassList("sps-row");
             quickStretchRow.style.marginBottom = 8;
             quickStretchRow.Add(CreateStretchPresetBtn(T("0% 静止", "0% 静止", "0% Rest", "0% 정지"), 0f));
-            quickStretchRow.Add(CreateStretchPresetBtn(T("50% 半拉", "50% 半引", "50% Half", "50% 절반"), 0.5f));
-            quickStretchRow.Add(CreateStretchPresetBtn(T("100% 满拉", "100% 最大", "100% Full", "100% 최대"), 1f));
+            quickStretchRow.Add(CreateStretchPresetBtn(T("50% 半程", "50% 半分", "50% Half", "50% 절반"), 0.5f));
+            quickStretchRow.Add(CreateStretchPresetBtn(T("100% 满程", "100% 最大", "100% Full", "100% 최대"), 1f));
             prevCard.Add(quickStretchRow);
 
             // 预览图层切换 Chips
@@ -613,7 +608,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             _chipHeatmap = CreateToggleChip(
                 T("热力图", "ヒートマップ", "Heatmap", "히트맵"),
-                T("在模型上显示遮罩权重分布（红=拉扯 蓝=细分）", "マスク重み分布を表示（赤=引っ張り 青=細分化）", "Overlay mask weights on mesh (Red=Pull, Blue=Tess)", "메시에 마스크 가중치 표시 (빨강=당김, 파랑=세분화)"),
+                T("在模型上显示遮罩权重分布（红=牵引 蓝=细分）", "マスク重み分布を表示（赤=牽引 青=細分化）", "Overlay mask weights on mesh (Red=Stretch, Blue=Tess)", "메시에 마스크 가중치 표시 (빨강=견인, 파랑=세분화)"),
                 _showHeatmap, v =>
                 {
                     _showHeatmap = v;
@@ -675,116 +670,127 @@ namespace Vrc.SpsSocketTug.Editor.UI
         }
 
         // ==================================================================
-        // Tab 1: 拉扯设置（可视化示意图 + 参数调节 + 跟随拉扯的形态键）
+        // Tab 1: 牵引设置（全模块可折叠：示意图 / 范围与形状 / 联动形态键 / 粘连与回弹 / 进阶）
         // ==================================================================
 
         private VisualElement BuildFeelCurveTab()
         {
             var page = new VisualElement();
 
-            // ---- 可视化图解 1：深度阶段轴（已移除红框弹回标）----
+            // ---- 折叠模块 1：可视化示意图 ----
+            page.Add(CreateCollapsibleCard(
+                T("阶段与曲线示意图", "段階・カーブ図解", "Lifecycle & Curves", "단계 및 곡선 도식"),
+                FoldDiagramsPrefKey, true, out var diagBody));
+
             var lifeBox = new VisualElement();
             lifeBox.AddToClassList("sps-diagram-box");
             var lifeTitle = new Label(T(
-                "拔出阶段示意图（深入 ← 入口 0mm → 拉出）",
-                "引き抜き段階図（奥 ← 入口 0mm → 引き抜き）",
-                "Pull Lifecycle (Deep ← Entry 0mm → Out)",
-                "당김 단계 도식 (깊숙이 ← 입구 0mm → 바깥)"));
+                "拔出阶段（深入 ← 入口 0mm → 拔出）",
+                "引き抜き段階（奥 ← 入口 0mm → 引き抜き）",
+                "Pull Axis (Deep ← Entry 0mm → Out)",
+                "단계 축 (깊숙이 ← 입구 0mm → 바깥)"));
             lifeTitle.AddToClassList("sps-diagram-title");
             _lifecycleDiagram = new PullLifecycleDiagram();
 
             var legend1 = new VisualElement();
             legend1.AddToClassList("sps-legend-row");
-            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(0.26f, 0.82f, 1f), T("激活", "ラッチ", "Latch", "활성화")));
-            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(1f, 0.78f, 0.24f), T("起拉", "開始", "Pull Start", "시작")));
-            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(1f, 0.94f, 0.45f), T("当前预览", "現在位置", "Preview", "현재 미리보기")));
+            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(0.26f, 0.82f, 1f), T("激活", "有効化", "Arm", "활성화")));
+            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(1f, 0.78f, 0.24f), T("起牵", "開始", "Start", "시작")));
+            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(1f, 0.94f, 0.45f), T("预览", "現在値", "Preview", "미리보기")));
 
             lifeBox.Add(lifeTitle);
             lifeBox.Add(_lifecycleDiagram);
             lifeBox.Add(legend1);
-            page.Add(lifeBox);
+            diagBody.Add(lifeBox);
 
-            // ---- 可视化图解 2：形态与回弹 ----
             var curveBox = new VisualElement();
             curveBox.AddToClassList("sps-diagram-box");
+            curveBox.style.marginBottom = 0;
             var curveHeader = new VisualElement();
             curveHeader.AddToClassList("sps-row-spread");
-            var ctLeft = new Label(T("拉扯形状", "引き形状", "Pull Profile", "당김 형태"));
+            var ctLeft = new Label(T("牵引轮廓", "牽引プロファイル", "Stretch Profile", "견인 형태"));
             ctLeft.AddToClassList("sps-diagram-title");
-            var ctRight = new Label(T("回弹波形", "弾き波形", "Snap Bounce", "반동 파형"));
+            var ctRight = new Label(T("回弹波形", "弾き戻し波形", "Snap Bounce", "반동 파형"));
             ctRight.AddToClassList("sps-diagram-title");
             curveHeader.Add(ctLeft);
             curveHeader.Add(ctRight);
             _curvesDiagram = new CurveAndBounceDiagram();
             curveBox.Add(curveHeader);
             curveBox.Add(_curvesDiagram);
-            page.Add(curveBox);
+            diagBody.Add(curveBox);
 
-            // ---- 卡片 1：拉扯距离与形状 ----
-            var geoCard = CreateCard(T("拉扯距离与形状", "距離と形状", "Distance & Shape", "거리 및 형태"));
+            // ---- 折叠模块 2：牵引范围与形状 ----
+            page.Add(CreateCollapsibleCard(
+                T("牵引范围与形状", "牽引範囲と形状", "Range & Shape", "견인 범위 및 형태"),
+                FoldGeoPrefKey, true, out var geoCard));
 
             geoCard.Add(CreateBoundFloatSlider(
-                T("最大拉长距离", "最大引き伸び距離", "Max Pull Stretch", "최대 늘어남 길이"),
-                T("皮肤最多可被拉出的最大拉伸长度（到达下方「脱钩极限位置」时刚好拉满此长度）", "皮膚が引き伸びる最大長（下の「限界位置」到達時にちょうど100%伸びます）", "Maximum distance the skin stretches (reaches 100% at the Snap Limit Depth below)", "피부가 늘어나는 최대 길이 (아래 '탈착 한계 위치' 도달 시 정확히 100% 도달)"),
+                T("最大牵引距离", "最大牽引距離", "Max Stretch Length", "최대 견인 길이"),
+                T("皮肤向外拉伸的最大长度（到达「脱钩极限位置」时恰好达到此值）", "皮膚が外へ伸びる最大長（「脱離限界位置」到達時にちょうど100%になります）", "Maximum outward stretch length (reaches 100% at the Snap Release Limit below)", "피부가 바깥으로 늘어나는 최대 길이 ('탈착 한계 위치' 도달 시 100%)"),
                 "geometry.maxPullDistance", 0.005f, 0.15f, v => $"{v * 1000f:F1} mm", out _slMaxPull, out _lbMaxPull));
             geoCard.Add(CreateBoundFloatSlider(
-                T("脱钩极限位置（红色圆环）", "脱離・弾き限界位置（赤リング）", "Snap Release Limit (Red Ring)", "탈착 한계 위치 (빨간 링)"),
-                T("拔出超过此位置时变形恰好满值并立即脱离弹回（对应 Scene 视图的红色极限环）", "この深さを超えると100%変形から即座に弾き戻ります（Sceneの赤リング位置）", "Depth where stretch hits 100% and immediately snaps back (matches the red ring in Scene View)", "이 위치를 넘으면 최대 변형에 도달해 즉시 튕겨 돌아옵니다 (Scene 뷰의 빨간 링 위치)"),
+                T("脱钩极限位置", "脱離限界位置", "Snap Release Limit", "탈착 한계 위치"),
+                T("拔出超过此位置时变形达到满值并立即脱钩回弹（对应 Scene 视图的红色圆环）", "この位置を超えると100%変形から即座に弾き戻ります（Sceneの赤リング）", "Depth where stretch peaks at 100% and immediately snaps back (red ring in Scene View)", "이 위치를 넘으면 최대 변형 후 즉시 튕겨 복귀합니다 (Scene 빨간 링)"),
                 "geometry.snapReleaseDepth", -0.02f, 0.15f, SpsTugL10n.FormatSignedMm, out _slSnapRelease, out _lbSnapRelease));
             geoCard.Add(CreateBoundFloatSlider(
-                T("起拉位置", "引き開始位置", "Pull Start Depth", "당김 시작 위치"),
-                T("拔出经过此深度时开始带出皮肤，负值表示在入口内提前带出", "この深さを過ぎると引き連れを開始します（負値＝入口内部から開始）", "Depth where pulling begins (negative starts pulling inside the socket)", "이 깊이를 지나면 피부를 끌어내기 시작합니다 (음수는 입구 안쪽에서 시작)"),
+                T("开始牵引位置", "牽引開始位置", "Stretch Start Depth", "견인 시작 위치"),
+                T("拔出经过此深度时开始带出皮肤，负值表示在入口内提前带出", "この深さを過ぎると皮膚を引き連れ始めます（負値＝入口内部から開始）", "Depth where stretching begins (negative starts inside the socket)", "이 깊이를 지나면 피부를 따라 끌어내기 시작합니다 (음수는 입구 내부)"),
                 "geometry.pullStartDepth", -0.08f, 0.02f, SpsTugL10n.FormatSignedMm, out _slPullStart, out _lbPullStart));
             geoCard.Add(CreateBoundFloatSlider(
-                T("激活所需插入深度", "ラッチ有効化深度", "Latch Enter Depth", "활성화 삽입 깊이"),
-                T("必须先深入超过此深度，拔出时才会拉扯皮肤，防止表面轻蹭误触发", "この深さまで挿入された場合のみ引き抜き時に作動します（誤発動防止）", "Plug must insert deeper than this to arm pulling (prevents surface misfires)", "이 깊이 이상 삽입되어야 당길 때 작동합니다 (스침 오작동 방지)"),
+                T("激活插入深度", "有効化挿入深度", "Arm Insert Depth", "활성화 삽입 깊이"),
+                T("必须先深入超过此深度，拔出时才会触发牵引（防止表面轻蹭误触发）", "この深さまで挿入された場合のみ引き抜き時に作動します（誤発動防止）", "Plug must insert deeper than this to arm deformation (prevents surface misfires)", "이 깊이 이상 삽입되어야 빼낼 때 작동합니다 (표면 스침 오작동 방지)"),
                 "geometry.latchEnterDepth", -0.15f, -0.005f, v => $"{v * 1000f:F1} mm", out _slLatchEnter, out _lbLatchEnter));
             geoCard.Add(CreateBoundFloatSlider(
-                T("拉扯集中度", "引き集中度", "Falloff Power", "당김 집중도"),
-                T("越大越集中拉出入口内圈；越小越平缓带动大片皮肤", "大きいほど入口付近が尖り、小さいほど広範囲を緩やかに引きます", "Higher focuses stretch near the rim; lower pulls a wider area smoothly", "클수록 입구 안쪽에 집중되고, 작을수록 넓은 피부를 부드럽게 당깁니다"),
+                T("牵引集中度", "牽引集中度", "Falloff Power", "견인 집중도"),
+                T("越大越集中于入口内圈，越小越平缓带动大片皮肤", "大きいほど入口付近が尖り、小さいほど広範囲を滑らかに引きます", "Higher focuses stretch near the rim; lower stretches a wider area smoothly", "클수록 입구 안쪽에 집중되고, 작을수록 넓은 피부를 부드럽게 변형합니다"),
                 "geometry.falloffPower", 0.4f, 4.0f, v => $"{v:F2}", out _slFalloff, out _lbFalloff));
 
-            page.Add(geoCard);
-
-            // ---- 卡片 1b：跟随拉扯的形态键 ----
-            var extraCard = CreateCard(T("跟随拉扯的形态键", "引き連動シェイプキー", "Pull-Driven BlendShapes", "당김 연동 블렌드셰이프"));
+            // ---- 折叠模块 3：联动形态键 ----
+            page.Add(CreateCollapsibleCard(
+                T("联动形态键", "連動シェイプキー", "Linked BlendShapes", "연동 블렌드셰이프"),
+                FoldExtraPrefKey, true, out var extraCard));
 
             var addBtn = new Button(AddExtraBlendShapeEntry)
             {
-                text = T("+ 添加形态键", "+ シェイプキーを追加", "+ Add BlendShape", "+ 블렌드셰이프 추가")
+                text = T("+ 添加形态键", "+ シェイプキー追加", "+ Add BlendShape", "+ 블렌드셰이프 추가")
             };
             addBtn.AddToClassList("sps-btn");
             addBtn.style.marginLeft = 0;
-            addBtn.style.marginBottom = 8;
+            addBtn.style.marginBottom = 6;
             extraCard.Add(addBtn);
 
             _extraListContainer = new VisualElement();
             extraCard.Add(_extraListContainer);
-            page.Add(extraCard);
 
-            // ---- 卡片 2：内部粘连、速度反馈与弹回 ----
-            var dynCard = CreateCard(T("内部粘连、速度反馈与弹回", "内部粘着・速度・弾き戻し", "Internal Drag, Velocity & Snap", "내부 점착 · 속도 및 반동"));
+            // ---- 折叠模块 4：粘连、速度与回弹 ----
+            page.Add(CreateCollapsibleCard(
+                T("粘连、速度与回弹", "粘着・速度・弾き戻し", "Adhesion, Velocity & Snap", "점착 · 속도 및 반동"),
+                FoldDynPrefKey, true, out var dynCard));
 
             _tgInternalDrag = CreateBoundToggle(
-                T("内部抽拔强粘连（深处往外拔即拉扯并保持）", "内部引き粘着（奥から引き始めで即座に引き保持）", "Internal Drag Hold (Pull Anytime When Pulling Out)", "내부 당김 점착 (깊은 곳에서 빼기 시작하면 즉시 유지)"),
-                T("Plug 在深处（例如 80% 深度）只要开始往外拔就立刻触发拉扯并持续保持，中途停顿也不会回落；推回内部、拉穿极限弹回或关闭总开关时释放", "挿入中（例：80%深度）でも外へ引き始めた瞬間に引き連れを発動し、止まっても維持します。押し戻し・限界突破・スイッチOFFで解除されます", "When inserted deep (e.g. 80%), pulling outward immediately engages and holds stretch even through pauses; releases on push-in, snap-back, or toggle OFF", "깊숙이 삽입된 상태(예: 80%)에서도 바깥으로 빼기 시작하면 즉시 당김이 유지되며 멈춰도 풀리지 않습니다. 다시 밀어 넣거나 한계 도달·스위치 OFF 시 해제됩니다"),
+                T("深处粘连牵引", "内部粘着牽引", "Deep Adhesion Hold", "내부 점착 견인"),
+                T("插入深处（如 80%）只要开始往外拔即触发牵引并保持，中途停顿不回落；推回内部、越过脱钩极限或关闭总开关时释放", "奥に挿入中でも外へ引き始めた瞬間に牽引を維持し、止まっても戻りません。押し戻し・限界突破・スイッチOFFで解除されます", "When inserted deep, pulling outward immediately engages and holds stretch even through pauses; releases on push-in, snap limit, or toggle OFF", "깊숙이 삽입된 상태에서도 바깥으로 빼기 시작하면 즉시 견인을 유지합니다. 다시 밀어 넣거나 한계 도달·스위치 OFF 시 해제됩니다"),
                 "dynamics.enableInternalDrag");
             dynCard.Add(_tgInternalDrag);
 
             _internalDragGroup = new VisualElement();
             _internalDragGroup.style.marginTop = 4;
             _internalDragGroup.Add(CreateBoundFloatSlider(
-                T("内部拉扯保持幅度", "内部引き保持強度", "Internal Drag Hold Strength", "내부 당김 유지 강도"),
-                T("在深处往外拔触发粘连时保持的最小拉扯百分比（继续往外拔接近极限时会平滑攀升至 100%）", "奥で引き始めた際に維持する最小引き割合（限界に近づくと滑らかに100%へ到達）", "Minimum stretch held during deep outward drag (smoothly ramps to 100% near snap limit)", "깊숙한 곳에서 당길 때 유지되는 최소 변형 비율 (한계에 가까워지면 100%까지 부드럽게 증가)"),
+                T("粘连保持幅度", "粘着保持強度", "Adhesion Hold Strength", "점착 유지 강도"),
+                T("深处往外拔触发粘连时保持的最小牵引比例（接近极限时平滑升至 100%）", "奥で引き始めた際に維持する最小牽引率（限界に近づくと滑らかに100%へ到達）", "Minimum stretch held during deep outward pull (ramps smoothly to 100% near snap limit)", "깊은 곳에서 당길 때 유지되는 최소 견인 비율 (한계 부근에서 100%까지 증가)"),
                 "dynamics.internalDragStrength", 0.1f, 1f, v => $"{v * 100f:F0}%", out _slInternalDragStrength, out _lbInternalDragStrength));
             _internalDragGroup.Add(CreateBoundFloatSlider(
-                T("外拔触发灵敏度", "引き開始の速度閾値", "Pull-Out Trigger Speed", "당김 감지 속도 임계값"),
-                T("向外拔出速度超过该值即触发内部拉扯（越小越灵敏；往内回推速度超过其 75% 时释放）", "この速度以上で外へ引くと発動（小さいほど敏感。75%以上の速度で押し戻すと解除）", "Outward speed needed to trigger hold (lower = more sensitive; push-in at 75% releases)", "이 속도 이상으로 바깥으로 빼면 작동 (작을수록 민감, 75% 이상 속도로 다시 밀면 해제)"),
+                T("外拔触发速度", "外引き発動速度", "Pull-Out Trigger Speed", "외부 당김 감지 속도"),
+                T("向外拔出速度超过该值即触发粘连（越小越灵敏）", "この速度以上で外へ引くと粘着発動（小さいほど敏感）", "Outward speed needed to engage adhesion (lower = more sensitive)", "이 속도 이상으로 바깥으로 빼면 점착 작동 (작을수록 민감)"),
                 "dynamics.internalDragTriggerVelocity", 0.005f, 0.20f, v => $"{v:F3} m/s", out _slInternalDragVel, out _lbInternalDragVel));
             _internalDragGroup.Add(CreateBoundFloatSlider(
-                T("拉出 / 推回过渡耗时", "引き・戻し遷移時間", "Drag Engage / Release Blend", "당김 · 해제 전환 시간"),
-                T("触发内部拉扯或推回释放时的平滑过渡时间", "内部引きの発動・押し戻し解除時のフェード時間", "Smooth blend duration when engaging or releasing internal drag", "내부 당김 시작 및 해제 시 부드러운 전환 시간"),
+                T("触发过渡时长", "粘着発動フェード", "Adhesion Engage Blend", "점착 시작 전환"),
+                T("开始外拔进入粘连牵引时的平滑过渡时间", "粘着牽引へ移行する際のフェード時間", "Smooth blend duration when engaging deep adhesion", "내부 점착이 시작될 때의 부드러운 전환 시간"),
                 "dynamics.internalDragBlendDuration", 0.02f, 0.40f, SpsTugL10n.FormatSeconds, out _slInternalDragBlend, out _lbInternalDragBlend));
+            _internalDragGroup.Add(CreateBoundFloatSlider(
+                T("内推回落缓动", "押し戻し緩和時間", "Push-In Ease-Out", "내부 밀기 완화 시간"),
+                T("粘连状态下向内推回时的缓动回缩时间（越大越柔和跟手；支持被脱钩回弹 0 延迟抢占，绝不拖慢极限归位）", "粘着状態から押し戻す際の緩和フェード時間（大きいほど滑らか。限界弾き戻しは0遅延で割り込み可能）", "Cushioned ease-out duration when pushing back inward from adhesion (preempted instantly by snap-back)", "점착 상태에서 안으로 밀어 넣을 때 부드럽게 풀리는 시간 (한계 반동 시 즉시 인터럽트됨)"),
+                "dynamics.internalDragReleaseDuration", 0.05f, 0.80f, SpsTugL10n.FormatSeconds, out _slInternalDragRelease, out _lbInternalDragRelease));
             dynCard.Add(_internalDragGroup);
 
             var divDrag = new VisualElement();
@@ -792,24 +798,24 @@ namespace Vrc.SpsSocketTug.Editor.UI
             dynCard.Add(divDrag);
 
             _tgVelocityFriction = CreateBoundToggle(
-                T("推入微陷 & 快拔加速", "押し込み凹み & 素早い引き加算", "Push-In Dip & Fast-Pull Boost", "삽입 오목 및 빠른 당김 가속"),
-                T("推入时皮肤轻微内陷，快速拔出时额外拉长（零额外动画层）", "押し込み時に少し凹み、速く抜くと追加で伸びます（追加レイヤー0）", "Subtle inward push-in dip and extra stretch on fast pull (zero extra layers)", "밀어 넣을 때 살짝 들어가고 빠르게 뺄 때 추가로 늘어납니다 (추가 레이어 0)"),
+                T("推入微陷与快拔增益", "押し込み凹み・高速加算", "Push-In Dip & Fast-Pull Boost", "삽입 오목 및 빠른 당김 가속"),
+                T("推入时皮肤轻微内陷，快速拔出时叠加额外伸长", "押し込み時に少し凹み、速く抜くと追加で伸びます", "Subtle inward dip on push-in and extra stretch on fast pull", "밀어 넣을 때 살짝 들어가고 빠르게 뺄 때 추가로 늘어납니다"),
                 "dynamics.enableVelocityFriction");
             dynCard.Add(_tgVelocityFriction);
 
             _velocityGroup = new VisualElement();
             _velocityGroup.style.marginTop = 4;
             _velocityGroup.Add(CreateBoundFloatSlider(
-                T("推入内陷幅度", "押し込み凹み強度", "Push-In Strength", "삽입 오목 강도"),
+                T("推入内陷幅度", "押し込み凹み強度", "Push-In Dip Strength", "삽입 오목 강도"),
                 T("向内推进时皮肤随之轻微凹陷的程度", "押し込み時の凹み具合", "How much skin dips inward during push-in", "안으로 밀 때 피부가 따라 들어가는 정도"),
                 "dynamics.pushInStrength", 0f, 1f, v => $"{v * 100f:F0}%", out _slPushIn, out _lbPushIn));
             _velocityGroup.Add(CreateBoundFloatSlider(
-                T("快拔额外拉长", "高速引き加算距離", "Velocity Pull Boost", "빠른 당김 추가 길이"),
-                T("快速拔出时叠加的额外拉扯长度", "素早く抜いた時に上乗せされる伸び量", "Extra stretch added when pulling out rapidly", "빠르게 당길 때 더해지는 추가 길이"),
+                T("快拔额外伸长", "高速引き加算距離", "Fast-Pull Extra Length", "빠른 당김 추가 길이"),
+                T("快速拔出时叠加的额外伸长距离", "素早く抜いた時に上乗せされる伸び量", "Extra stretch added when pulling out rapidly", "빠르게 당길 때 더해지는 추가 길이"),
                 "dynamics.velocityPullBoost", 0f, 0.06f, v => $"{v * 1000f:F1} mm", out _slVelBoost, out _lbVelBoost));
             _velocityGroup.Add(CreateBoundFloatSlider(
                 T("速度响应平滑", "速度スムージング", "Velocity Smoothing", "속도 반응 부드러움"),
-                T("数值越大过渡越丝滑，越小响应越跟手", "大きいほど滑らか、小さいほど即応します", "Higher is smoother; lower reacts faster", "클수록 부드럽고 작을수록 즉각 반응합니다"),
+                T("数值越大过渡越平滑，越小响应越跟手", "大きいほど滑らか、小さいほど即応します", "Higher is smoother; lower reacts faster", "클수록 부드럽고 작을수록 즉각 반응합니다"),
                 "dynamics.velocitySmoothing", 0.02f, 0.5f, SpsTugL10n.FormatSeconds, out _slVelSmooth, out _lbVelSmooth));
             dynCard.Add(_velocityGroup);
 
@@ -818,34 +824,27 @@ namespace Vrc.SpsSocketTug.Editor.UI
             dynCard.Add(div);
 
             dynCard.Add(CreateBoundFloatSlider(
-                T("脱钩弹回耗时", "弾き戻し時間", "Snap-Back Duration", "탄성 복귀 시간"),
-                T("超过脱钩极限位置脱离后，皮肤弹回原位的时间", "限界を超えて外れた後、元に戻るまでの時間", "Time for skin to snap back after crossing Snap Release Limit", "탈착 한계를 넘어 분리된 뒤 원래 위치로 돌아오는 시간"),
+                T("脱钩回弹耗时", "弾き戻し時間", "Snap-Back Duration", "탄성 복귀 시간"),
+                T("越过脱钩极限位置脱离后，皮肤弹回原位的时间", "限界を超えて外れた後、元に戻るまでの時間", "Time for skin to snap back after crossing Snap Release Limit", "탈착 한계를 넘어 분리된 뒤 원래 위치로 돌아오는 시간"),
                 "dynamics.snapBackDuration", 0.03f, 0.40f, SpsTugL10n.FormatSeconds, out _slSnapDur, out _lbSnapDur));
             dynCard.Add(CreateBoundFloatSlider(
-                T("回弹果冻抖动", "弾きオーバーシュート", "Bounce Overshoot", "반동 젤리 출렁임"),
+                T("回弹过冲幅度", "弾きオーバーシュート", "Bounce Overshoot", "반동 과충격 크기"),
                 T("弹回原位时的向内过冲抖动幅度（0% = 平滑归位）", "戻った際の内側への揺れ戻り（0% = 揺れなし）", "Inward jelly overshoot when snapping back (0% = clean stop)", "복귀 시 안쪽으로 튕기는 반동 크기 (0% = 깔끔하게 정지)"),
                 "dynamics.snapOvershootBounce", 0f, 0.8f, v => $"{v * 100f:F0}%", out _slSnapBounce, out _lbSnapBounce));
 
-            page.Add(dynCard);
-
-            // ---- 折叠卡片 3：进阶设置 ----
-            var advCard = new VisualElement();
-            advCard.AddToClassList("sps-card");
-            var fold = new Foldout
-            {
-                text = T("进阶：粗细适配与方向修正", "詳細：太さ補正と方向修正", "Advanced: Plug Radius & Axis", "고급: 굵기 보정 및 방향 수정"),
-                value = false
-            };
-            fold.AddToClassList("sps-foldout");
+            // ---- 折叠模块 5：进阶设置 ----
+            page.Add(CreateCollapsibleCard(
+                T("进阶：粗细与轴向", "詳細：太さ補正と軸設定", "Advanced: Radius & Axis", "고급: 굵기 및 축 설정"),
+                FoldAdvPrefKey, false, out var fold));
 
             _tgScaleByRadius = CreateBoundToggle(
-                T("按物体粗细缩放拉扯幅度", "Plug 太さに応じて伸びをスケーリング", "Scale Pull by Plug Radius", "Plug 굵기에 따라 당김 크기 조절"),
-                T("避免很细的物体触发过大的拉扯变形", "細いオブジェクトで過剰に伸びるのを防ぎます", "Prevents very thin plugs from over-stretching", "매우 가는 물체에 과도하게 늘어나는 것을 방지합니다"),
+                T("按物体粗细缩放牵引", "Plug 太さ連動スケール", "Scale Stretch by Plug Radius", "Plug 굵기 비례 스케일"),
+                T("避免较细物体触发过大的牵引形变", "細いオブジェクトで過剰に伸びるのを防ぎます", "Prevents very thin plugs from over-stretching", "매우 가는 물체에 과도하게 늘어나는 것을 방지합니다"),
                 "geometry.scaleByPlugRadius");
             fold.Add(_tgScaleByRadius);
             _refRadiusRow = CreateBoundFloatSlider(
-                T("标准粗细参考半径", "基準 Plug 半径", "Reference Plug Radius", "기준 Plug 반경"),
-                T("达到 100% 设定拉扯幅度所对应的物体半径", "100% の引き幅となる標準 Plug 半径", "Plug radius corresponding to 100% configured stretch", "100% 당김 강도에 해당하는 기준 Plug 반경"),
+                T("标准参考半径", "基準 Plug 半径", "Reference Plug Radius", "기준 Plug 반경"),
+                T("达到 100% 设定牵引幅度所对应的物体半径", "100% の牽引幅となる標準 Plug 半径", "Plug radius corresponding to 100% configured stretch", "100% 견인 강도에 해당하는 기준 Plug 반경"),
                 "geometry.referencePlugRadius", 0.005f, 0.08f, v => $"{v * 1000f:F1} mm", out _slRefRadius, out _lbRefRadius);
             fold.Add(_refRadiusRow);
 
@@ -854,16 +853,16 @@ namespace Vrc.SpsSocketTug.Editor.UI
             fold.Add(div2);
 
             _tgAutoPolarity = CreateBoundToggle(
-                T("自动判断向外方向", "外向き軸を自動判定", "Auto-Detect Outward Axis", "바깥 방향 자동 감지"),
-                T("推荐开启，自动避免插槽旋转 180° 导致的反向内凹", "推奨：ソケットの180°反転による逆変形を自動補正します", "Recommended: prevents inverted pulling when socket faces inward", "권장: 소켓 반전으로 인한 역방향 변형을 자동으로 방지합니다"),
+                T("自动识别向外轴向", "外向き軸を自動判定", "Auto-Detect Outward Axis", "바깥 축 자동 감지"),
+                T("自动避免插槽旋转 180° 导致的反向内凹", "ソケットの180°反転による逆変形を自動補正します", "Prevents inverted stretching when socket faces inward", "소켓 반전으로 인한 역방향 변형을 자동으로 방지합니다"),
                 "geometry.autoDetectAxisPolarity");
             _tgInvertAxis = CreateBoundToggle(
-                T("反转拉扯方向", "引っ張り方向を反転", "Invert Pull Direction", "당김 방향 반전"),
-                T("若预览或实际拉扯方向相反，勾选此项即可翻转", "プレビューや実際の方向が逆の場合にチェックしてください", "Flip the outward pull axis if stretched inward", "미리보기나 실제 당김 방향이 반대라면 체크하세요"),
+                T("反转牵引方向", "牽引方向を反転", "Invert Stretch Axis", "견인 방향 반전"),
+                T("若预览或实际牵引方向相反，勾选此项翻转", "プレビューや実際の方向が逆の場合にチェックしてください", "Flip the outward axis if stretched inward", "미리보기나 실제 방향이 반대라면 체크하세요"),
                 "geometry.invertOutwardAxis");
             _tgOverrideAxis = CreateBoundToggle(
-                T("手动微调位置与朝向", "原点と軸を手動オフセット", "Manual Origin & Axis Override", "원점 및 축 수동 미세 조정"),
-                T("开启后可自定义局部空间偏移与向外轴向", "ローカル空間の原点オフセットと軸を手動指定します", "Manually specify local-space origin offset and outward vector", "로컬 공간의 원점 오프셋과 바깥 축을 직접 지정합니다"),
+                T("手动偏移原点与轴向", "原点と軸を手動設定", "Manual Origin & Axis", "원점 및 축 수동 설정"),
+                T("自定义局部空间偏移与向外方向向量", "ローカル空間の原点オフセットと軸を手動指定します", "Manually specify local-space origin offset and outward vector", "로컬 공간의 원점 오프셋과 바깥 축을 직접 지정합니다"),
                 "geometry.overrideSocketAxis");
             fold.Add(_tgAutoPolarity);
             fold.Add(_tgInvertAxis);
@@ -884,34 +883,31 @@ namespace Vrc.SpsSocketTug.Editor.UI
             _overrideAxisGroup.Add(_vfOutwardAxis);
             fold.Add(_overrideAxisGroup);
 
-            advCard.Add(fold);
-            page.Add(advCard);
-
             return page;
         }
 
         // ==================================================================
-        // Tab 2: 菜单与适配（游戏内总开关 + Plug 粗细适配轮盘 + MA 菜单兼容）
+        // Tab 2: 菜单与控制（总开关 + 手动牵引摆拍轮盘 + 吸附口径轮盘）
         // ==================================================================
 
         private VisualElement BuildWrapBlendShapesTab()
         {
             var page = new VisualElement();
 
-            // ---- 卡片 1：游戏内总开关与 MA 菜单 ----
-            var sysCard = CreateCard(T("游戏内总开关与菜单位置", "ゲーム内スイッチとメニュー配置", "In-Game Toggle & Menu", "인게임 스위치 및 메뉴 위치"));
+            // ---- 卡片 1：游戏内菜单与总开关 ----
+            var sysCard = CreateCard(T("游戏内菜单与总开关", "ゲーム内メニュー・スイッチ", "In-Game Menu & Switch", "인게임 메뉴 및 스위치"));
 
             _tgSystemToggle = CreateBoundToggle(
-                T("生成游戏内拉扯总开关", "ゲーム内オン/オフスイッチを生成", "Generate Master Toggle", "인게임 전체 스위치 생성"),
-                T("在 VRChat 表达式菜单添加开关（占 1 bit）；关闭后所有拉扯变形与形态键立即归零", "VRChat EXメニューにトグルを追加（1 bit）。OFF で全変形・シェイプキーを即座にリセット", "Adds a 1-bit toggle to VRChat Expressions Menu; OFF immediately zeros all deformation", "VRChat EX 메뉴에 토글 추가 (1 bit). 끄면 모든 변형과 블렌드셰이프가 즉시 초기화됩니다"),
+                T("牵引总开关", "牽引メインスイッチ", "Master Toggle", "전체 스위치"),
+                T("在 VRChat 表达式菜单添加总开关（1 bit）；关闭后所有牵引形变与形态键立即归零", "VRChat EXメニューにトグルを追加（1 bit）。OFF で全変形・シェイプキーを即座にリセット", "Adds a 1-bit toggle to VRChat Expressions Menu; OFF immediately zeros all deformation", "VRChat EX 메뉴에 토글 추가 (1 bit). 끄면 모든 변형과 블렌드셰이프가 즉시 초기화됩니다"),
                 "blendShapes.enableSystemToggle");
             sysCard.Add(_tgSystemToggle);
 
             _systemToggleBody = new VisualElement();
             _systemToggleBody.style.marginTop = 4;
             _tgSystemDefaultOn = CreateBoundToggle(
-                T("进入世界默认开启", "ワールド入室時にデフォルト ON", "Default ON in World", "월드 입장 시 기본 켜짐"),
-                T("勾选则进图即生效；取消则需手动打开", "ON なら最初から有効、OFF なら手動で有効化", "Active immediately upon loading into a world", "체크 시 입장 즉시 활성화, 해제 시 수동으로 켜야 합니다"),
+                T("进图默认开启", "ワールド入室時デフォルト ON", "Default ON", "입장 시 기본 켜짐"),
+                T("进入世界时默认启用牵引系统", "入室時から有効にします", "Active immediately upon loading into a world", "월드 입장 시 자동으로 활성화합니다"),
                 "blendShapes.systemToggleDefaultOn");
             _systemToggleBody.Add(_tgSystemDefaultOn);
             sysCard.Add(_systemToggleBody);
@@ -920,8 +916,8 @@ namespace Vrc.SpsSocketTug.Editor.UI
             divMenu.AddToClassList("sps-divider");
             sysCard.Add(divMenu);
 
-            _tfMenuFolder = new TextField(T("子菜单名称", "サブメニュー名", "Submenu Folder", "서브메뉴 이름"));
-            _tfMenuFolder.tooltip = T("开关与轮盘同时启用时自动收纳进该子菜单；留空则直接平铺进目标菜单", "スイッチとラジアル両方有効時にまとめるサブメニュー名（空欄なら直接配置）", "Submenu name when both toggle and radial are enabled; leave blank to place flat", "스위치와 래디얼을 모두 켤 때 묶어둘 서브메뉴 이름 (비워두면 바로 배치)");
+            _tfMenuFolder = new TextField(T("子菜单名称", "サブメニュー名", "Submenu Name", "서브메뉴 이름"));
+            _tfMenuFolder.tooltip = T("多项控件同时启用时收纳进该子菜单；留空则平铺进目标菜单", "複数コントロール有効時にまとめるサブメニュー名（空欄で直接配置）", "Submenu folder name when multiple controls are enabled; blank places flat", "여러 컨트롤 사용 시 묶어둘 서브메뉴 이름 (비워두면 바로 배치)");
             _tfMenuFolder.style.marginBottom = 6;
             _tfMenuFolder.RegisterValueChangedCallback(evt =>
             {
@@ -929,11 +925,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
             });
             sysCard.Add(_tfMenuFolder);
 
-            _ofMenuInstallTarget = new ObjectField(T("MA 安装目标菜单", "MA インストール先メニュー", "MA Install Target Menu", "MA 설치 대상 메뉴"))
+            _ofMenuInstallTarget = new ObjectField(T("MA 目标菜单", "MA インストール先", "MA Target Menu", "MA 대상 메뉴"))
             {
                 objectType = typeof(VRCExpressionsMenu),
                 allowSceneObjects = false,
-                tooltip = T("可选：拖入目标 VRCExpressionsMenu 资产（与 Modular Avatar Menu Installer 一致）；留空则自动挂入父级 MA 菜单或 Avatar 根菜单", "任意：挿入先の VRCExpressionsMenu を指定（空欄なら親 MA メニューまたはルートへ自動配置）", "Optional target VRCExpressionsMenu (like Modular Avatar Menu Installer); blank auto-installs", "선택: 대상 VRCExpressionsMenu 지정 (비워두면 상위 MA 메뉴 또는 루트에 자동 설치)")
+                tooltip = T("可选：拖入目标 VRCExpressionsMenu；留空则自动并入父级 MA 菜单或 Avatar 根菜单", "任意：挿入先の VRCExpressionsMenu（空欄なら親 MA メニューまたはルートへ自動配置）", "Optional target VRCExpressionsMenu; blank auto-merges with parent MA Menu or root", "선택: 대상 VRCExpressionsMenu (비워두면 상위 MA 메뉴 또는 루트에 자동 배치)")
             };
             _ofMenuInstallTarget.RegisterValueChangedCallback(evt =>
             {
@@ -941,41 +937,33 @@ namespace Vrc.SpsSocketTug.Editor.UI
             });
             sysCard.Add(_ofMenuInstallTarget);
 
-            var maNote = new Label(T(
-                "自动适配 Modular Avatar：放到 MA Menu Group / 子菜单下会自动并入，留空则自动安装到根菜单。",
-                "Modular Avatar 自動対応：MA Menu Group 配下に置けば自動統合、空欄ならルートメニューに自動配置されます。",
-                "Seamless Modular Avatar support: auto-merges inside MA Menu Groups, or installs into your root menu when left empty.",
-                "Modular Avatar 자동 호환: MA Menu Group 아래에 두면 자동 통합되며, 비워두면 루트 메뉴에 자동 설치됩니다."));
-            maNote.AddToClassList("sps-hint-badge");
-            sysCard.Add(maNote);
-
             var paramFold = new Foldout
             {
-                text = T("自定义同步参数名", "同期パラメータ名の編集", "Custom Synced Parameters", "동기화 파라미터 이름 설정"),
+                text = T("自定义参数名", "パラメータ名設定", "Parameter Names", "파라미터 이름 설정"),
                 value = false
             };
             paramFold.AddToClassList("sps-foldout");
             paramFold.style.marginTop = 6;
 
-            _tfToggleParam = new TextField(T("总开关参数名 (1 bit)", "スイッチパラメータ (1 bit)", "Toggle Param (1 bit)", "스위치 파라미터 (1 bit)"));
+            _tfToggleParam = new TextField(T("总开关 (1 bit)", "スイッチ (1 bit)", "Toggle (1 bit)", "스위치 (1 bit)"));
             _tfToggleParam.style.marginBottom = 4;
             _tfToggleParam.RegisterValueChangedCallback(evt =>
             {
                 if (!_suppressCallbacks) ApplyStringToAll("blendShapes.systemToggleParameter", evt.newValue);
             });
-            _tfWrapParam = new TextField(T("半径轮盘参数名 (8 bits)", "半径ラジアルパラメータ (8 bits)", "Radius Radial Param (8 bits)", "반경 래디얼 파라미터 (8 bits)"));
+            _tfWrapParam = new TextField(T("半径轮盘 (8 bits)", "半径ラジアル (8 bits)", "Radius Radial (8 bits)", "반경 래디얼 (8 bits)"));
             _tfWrapParam.style.marginBottom = 4;
             _tfWrapParam.RegisterValueChangedCallback(evt =>
             {
                 if (!_suppressCallbacks) ApplyStringToAll("blendShapes.wrapWheelParameter", evt.newValue);
             });
-            _tfManualParam = new TextField(T("手动摆拍轮盘参数名 (8 bits)", "手動ポーズラジアル (8 bits)", "Manual Pull Radial (8 bits)", "수동 포즈 래디얼 (8 bits)"));
+            _tfManualParam = new TextField(T("手动牵引 (8 bits)", "手動牽引 (8 bits)", "Manual Pose (8 bits)", "수동 견인 (8 bits)"));
             _tfManualParam.style.marginBottom = 4;
             _tfManualParam.RegisterValueChangedCallback(evt =>
             {
                 if (!_suppressCallbacks) ApplyStringToAll("blendShapes.manualPullWheelParameter", evt.newValue);
             });
-            _tfManualResetParam = new TextField(T("复位按钮参数名 (本地 0 bit，留空自动)", "リセットボタン (ローカル0bit・空欄自動)", "Reset Button Param (Local 0 bit, blank=auto)", "리셋 버튼 파라미터 (로컬 0 bit, 공란 자동)"));
+            _tfManualResetParam = new TextField(T("牵引复位 (本地 0 bit)", "リセット (ローカル 0 bit)", "Reset Button (Local 0 bit)", "리셋 버튼 (로컬 0 bit)"));
             _tfManualResetParam.RegisterValueChangedCallback(evt =>
             {
                 if (!_suppressCallbacks) ApplyStringToAll("blendShapes.manualPullResetParameter", evt.newValue);
@@ -988,34 +976,25 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             page.Add(sysCard);
 
-            // ---- 卡片 1b：手动摆拍拉扯轮盘 + 一键复位 ----
-            var manualCard = CreateCard(T("手动摆拍拉扯轮盘", "手動ポーズ・撮影ラジアル", "Manual Pose Pull Radial", "수동 포즈 당김 래디얼"));
+            // ---- 卡片 2：手动牵引轮盘（摆拍） ----
+            var manualCard = CreateCard(T("手动牵引轮盘（摆拍）", "手動牽引ラジアル（撮影用）", "Manual Pose Radial", "수동 견인 래디얼 (포즈용)"));
 
             _tgManualWheel = CreateBoundToggle(
-                T("启用手动摆拍轮盘 + 复位按钮", "手動引きラジアル + リセットボタンを有効化", "Enable Manual Pull Radial + Reset Button", "수동 당김 래디얼 + 리셋 버튼 활성화"),
-                T("在游戏内生成 0~100%「手动拉扯」轮盘与「拉扯复位」按钮，用于固定拉扯姿势拍照。轮盘 > 0% 时屏蔽 SPS 触发；归零或按下复位后立即恢复 SPS 触发", "0〜100%の「手動引き」ラジアルと「リセット」ボタンを追加します。ラジアル > 0% の間は SPS 発動を完全ブロックし、0 に戻すかリセットで即復帰します", "Adds a 0–100% Manual Pull radial & instant Reset button for posing/photos. Locks out SPS while > 0%; resumes SPS immediately when reset to 0", "포즈·촬영용 0~100% 수동 당김 래디얼과 즉시 리셋 버튼을 추가합니다. 래디얼이 0%보다 크면 SPS 작동을 차단하고, 0으로 복귀 시 즉시 SPS가 재개됩니다"),
+                T("启用手动牵引轮盘与复位按钮", "手動牽引ラジアル + リセットボタン", "Enable Manual Pose Radial & Reset", "수동 견인 래디얼 및 리셋 버튼 활성화"),
+                T("生成「手动牵引」(0~100%) 轮盘与「牵引复位」(本地 0 bit) 按钮。轮盘 > 0% 时定格牵引姿势并屏蔽 SPS 触发；归零或按下复位后立即恢复 SPS 触发", "「手動牽引」(0〜100%) と「リセット」(ローカル 0 bit) を生成。> 0% で姿勢固定＆SPS無効、0 に戻すと即復帰します", "Adds Manual Pose radial (0–100%) and 0-bit Reset button. Locks out SPS while > 0% and resumes SPS immediately at 0%", "수동 견인(0~100%) 래디얼과 0-bit 리셋 버튼을 추가합니다. 0% 초과 시 SPS를 차단하고 0% 복귀 시 즉시 재개합니다"),
                 "blendShapes.enableManualPullWheel");
             manualCard.Add(_tgManualWheel);
-
             _manualWheelBody = new VisualElement();
-            _manualWheelBody.style.marginTop = 6;
-            var manualHint = new Label(T(
-                "• 轮盘 > 0% 时立即固定拉扯进度（同步驱动所有联动形态键）并屏蔽 SPS 自动触发。\n• 按下「拉扯复位」按钮（本地参数，占 0 bit 同步）立即将轮盘归零并恢复 SPS 触发。",
-                "• ラジアル > 0% で引き姿勢（連動シェイプキー含む）を固定し、SPS 自動発動をブロックします。\n• 「リセット」ボタン（ローカル専用 0 bit）を押すと即座に 0 へ戻り、SPS 発動が再開します。",
-                "• While > 0%, freezes pull progress (including linked BlendShapes) and blocks all SPS triggers.\n• Pressing the Reset Button (0 synced bits) immediately zeros the radial and resumes SPS.",
-                "• 래디얼 > 0% 상태에서는 당김 진행도(연동 블렌드셰이프 포함)를 고정하고 SPS 자동 작동을 차단합니다.\n• 리셋 버튼(로컬 0 bit)을 누르면 즉시 0%로 초기화되며 SPS 작동이 재개됩니다."));
-            manualHint.AddToClassList("sps-hint-badge");
-            _manualWheelBody.Add(manualHint);
             manualCard.Add(_manualWheelBody);
 
             page.Add(manualCard);
 
-            // ---- 卡片 2：半径调节轮盘（纯单形态键绑定） ----
-            var wheelCard = CreateCard(T("半径调节轮盘", "半径調整ラジアル", "Radius BlendShape Radial", "반경 조절 래디얼"));
+            // ---- 卡片 3：半径调节轮盘（吸附生效） ----
+            var wheelCard = CreateCard(T("半径调节轮盘（吸附生效）", "半径調整ラジアル（吸着時有効）", "Radius Radial (Attach-Only)", "반경 조절 래디얼 (흡착 시 활성)"));
 
             _tgWrapWheel = CreateBoundToggle(
-                T("启用半径调节轮盘", "半径調整ラジアルを有効化", "Enable Radius BlendShape Radial", "반경 조절 래디얼 활성화"),
-                T("生成 0~100% 游戏内轮盘，单纯把选中的单个形态键绑定到轮盘（0% = 0 权重，100% = 满格权重），不干涉任何拉扯逻辑", "0〜100% のゲーム内ラジアルメニューを生成し、選択した単一シェイプキーのみを直接操作します（引っ張り動作には影響しません）", "Adds a 0–100% radial menu bound purely to one BlendShape (0% = 0, 100% = Max Weight); does not alter pull logic", "0~100% 인게임 래디얼 메뉴를 생성해 선택한 블렌드셰이프 하나만 직접 제어합니다 (당김 로직에 간섭하지 않음)"),
+                T("启用半径调节轮盘", "半径調整ラジアルを有効化", "Enable Radius Radial", "반경 조절 래디얼 활성화"),
+                T("仅在 SPS 吸附触发（或开启手动摆拍）时生效，由 0~100% 轮盘独立驱动下方选中的单个形态键，脱离吸附自动归零", "SPS 吸着時（または手動ポーズ中）のみ有効になり、選択した単一シェイプキーを 0〜100% で制御します（非吸着時は自動 0）", "Active only while SPS is attached (or in Manual Pose); drives the selected BlendShape 0–100% and auto-zeros on detach", "SPS 흡착 시(또는 수동 포즈 시)에만 작동하며 선택한 블렌드셰이프 하나를 0~100%로 제어합니다 (분리 시 자동 0)"),
                 "blendShapes.enableWrapWheel");
             wheelCard.Add(_tgWrapWheel);
 
@@ -1023,8 +1002,8 @@ namespace Vrc.SpsSocketTug.Editor.UI
             _wrapWheelBody.style.marginTop = 6;
 
             _wrapWheelBody.Add(CreateSlotHeader(
-                T("绑定形态键", "バインドするシェイプキー", "Bound BlendShape", "바인딩할 블렌드셰이프"),
-                T("控制张开半径", "開口・半径調整用", "Radius / Opening", "반경 · 개방 제어")));
+                T("绑定形态键", "対象シェイプキー", "Target BlendShape", "대상 블렌드셰이프"),
+                string.Empty));
 
             var pickRow = new VisualElement();
             pickRow.AddToClassList("sps-row");
@@ -1038,7 +1017,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var clearShapeBtn = new Button(() => ApplyStringToAll("blendShapes.preTugBlendShapeName", string.Empty))
             {
                 text = "×",
-                tooltip = T("清除绑定的形态键", "選択をクリア", "Clear BlendShape", "선택 해제")
+                tooltip = T("清除", "クリア", "Clear", "해제")
             };
             clearShapeBtn.AddToClassList("sps-btn-danger");
 
@@ -1047,22 +1026,14 @@ namespace Vrc.SpsSocketTug.Editor.UI
             _wrapWheelBody.Add(pickRow);
 
             _wrapWheelBody.Add(CreateBoundFloatSlider(
-                T("轮盘默认刻度", "デフォルト目盛り", "Default Radial Value", "래디얼 기본값"),
+                T("轮盘默认刻度", "デフォルト目盛り", "Default Value", "기본값"),
                 T("进入世界时轮盘的默认刻度（0% ~ 100%）", "入室時の初期目盛り（0%〜100%）", "Initial radial value when loading into a world (0–100%)", "월드 입장 시 기본 래디얼 값 (0~100%)"),
                 "blendShapes.wrapWheelDefaultValue", 0f, 1f, v => $"{v * 100f:F0}%", out _slWheelDefault, out _lbWheelDefault));
 
             _wrapWheelBody.Add(CreateBoundFloatSlider(
                 T("满格最大权重", "最大ウェイト (100%時)", "Max Weight (at 100%)", "최대 가중치 (100% 시)"),
-                T("轮盘转到 100% 时该形态键达到的最大权重", "ラジアルを 100% にした時のシェイプキー最大値", "BlendShape weight reached when radial is turned to 100%", "래디얼을 100%로 돌렸을 때 도달하는 블렌드셰이프 최대 가중치"),
+                T("轮盘转到 100% 时该形态键达到的最大权重", "ラジアル 100% 時のシェイプキー最大値", "BlendShape weight reached when radial is at 100%", "래디얼 100% 시 도달하는 블렌드셰이프 최대 가중치"),
                 "blendShapes.wrapWheelMaxWeight", 0f, 100f, v => $"{v:F0}%", out _slWrapWheelMax, out _lbWrapWheelMax));
-
-            var wheelHint = new Label(T(
-                "纯形态键轮盘：游戏内 0~100% 直接驱动上方选中的单个形态键，不影响拉扯与物理逻辑。",
-                "単体シェイプキー連動：ゲーム内の 0〜100% で選択したシェイプキーのみを直接操作します。",
-                "Pure BlendShape radial: 0–100% directly drives the selected BlendShape without affecting pull behavior.",
-                "순수 블렌드셰이프 래디얼: 인게임 0~100%로 선택한 블렌드셰이프 하나만 직접 제어합니다."));
-            wheelHint.AddToClassList("sps-hint-badge");
-            _wrapWheelBody.Add(wheelHint);
 
             wheelCard.Add(_wrapWheelBody);
 
@@ -1087,19 +1058,19 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             _modeCards[0] = CreateModeCard(
                 T("自动选择 (推荐)", "自動選択 (推奨)", "Auto (Recommended)", "자동 선택 (권장)"),
-                T("按材质自动匹配最稳妥的方案", "マテリアルに応じて最適方式を選択", "Picks the safest backend for your shader", "머티리얼에 맞춰 최적 방식 자동 선택"),
+                T("按材质自动匹配方案", "マテリアル自動判定", "Matches shader automatically", "머티리얼 자동 매칭"),
                 SpsTugBackendMode.Auto);
             _modeCards[1] = CreateModeCard(
                 T("形态键变形", "シェイプキー変形", "BlendShape", "블렌드셰이프 변형"),
-                T("不改动材质，100% 兼容任意着色器", "マテリアル非改変・全シェーダー互換", "Zero material changes, 100% shader-safe", "머티리얼 변경 없음 · 모든 셰이더 호환"),
+                T("不改材质，全着色器兼容", "マテリアル非改変", "Zero material changes", "머티리얼 변경 없음"),
                 SpsTugBackendMode.BuildTimeSubdivBlendShape);
             _modeCards[2] = CreateModeCard(
                 T("GPU 实时细分", "GPU リアルタイム細分化", "GPU Tessellation", "GPU 실시간 세분화"),
-                T("拉扯最丝滑，同源支持 lilToon / Poiyomi", "最も滑らか・lilToon / Poiyomi 同源対応", "Ultra-smooth DX11 tess for lilToon / Poiyomi", "가장 부드러운 변형 · lilToon / Poiyomi 지원"),
+                T("同源支持 lilToon / Poiyomi", "lilToon / Poiyomi 対応", "lilToon / Poiyomi DX11 tess", "lilToon / Poiyomi 지원"),
                 SpsTugBackendMode.GpuShaderTessellation);
             _modeCards[3] = CreateModeCard(
                 T("动骨物理回弹", "PhysBone 物理揺れ", "Procedural PhysBone", "PhysBone 물리 반동"),
-                T("生成 PhysBone 骨骼，真实物理晃动", "PhysBone 生成によるリアルな物理弾性", "Generates procedural PhysBone for true physics", "PhysBone 뼈대 생성으로 자연스러운 물리 흔들림"),
+                T("生成 PhysBone 物理晃动", "PhysBone 物理弾性", "Procedural PhysBone", "PhysBone 물리 반동"),
                 SpsTugBackendMode.ProceduralBonePhysBone);
 
             for (var i = 0; i < 4; i++) grid.Add(_modeCards[i]);
@@ -1197,11 +1168,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 "tessellation.phongSmoothing", 0f, 1f, v => $"{v * 100f:F0}%", out _slPhong, out _lbPhong));
             _tgSyncOutline = CreateBoundToggle(
                 T("描边同步变形", "アウトライン同期変形", "Sync Outline Pass", "외곽선 동기 변형"),
-                T("让 lilToon / Poiyomi 描边随拉扯同步变形，避免描边错位", "lilToon / Poiyomi のアウトラインも一緒に変形させます", "Deform lilToon/Poiyomi outline pass alongside the mesh", "lilToon / Poiyomi 외곽선도 함께 변형하여 어긋남을 방지합니다"),
+                T("让 lilToon / Poiyomi 描边随牵引同步变形，避免描边错位", "lilToon / Poiyomi のアウトラインも一緒に変形させます", "Deform lilToon/Poiyomi outline pass alongside the mesh", "lilToon / Poiyomi 외곽선도 함께 변형하여 어긋남을 방지합니다"),
                 "tessellation.syncOutlinePass");
             _tgSyncShadow = CreateBoundToggle(
                 T("阴影同步变形", "影（ShadowCaster）同期変形", "Sync ShadowCaster Pass", "그림자 동기 변형"),
-                T("让自阴影随拉扯后的新轮廓同步变化", "影の輪郭も変形に追従させます", "Keep self-shadows aligned with the stretched silhouette", "그림자 윤곽도 늘어난 형태에 맞춰 동기화합니다"),
+                T("让自阴影随牵引后的新轮廓同步变化", "影の輪郭も変形に追従させます", "Keep self-shadows aligned with the stretched silhouette", "그림자 윤곽도 늘어난 형태에 맞춰 동기화합니다"),
                 "tessellation.syncShadowCasterPass");
             _pathACard.Add(_tgSyncOutline);
             _pathACard.Add(_tgSyncShadow);
@@ -1209,7 +1180,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             // ---- 动态卡片 C：动骨 PhysBone 参数 ----
             _pathCCard = CreateCard(T("动骨物理参数", "PhysBone 物理パラメータ", "PhysBone Parameters", "PhysBone 물리 설정"));
-            _pathCCard.Add(CreateBoundFloatSlider(T("回弹速度 (Pull)", "戻り速度 (Pull)", "Pull", "복원력 (Pull)"), T("拉扯后恢复原位的速度", "元の位置へ戻る速さ", "Return speed to rest pose", "원래 위치로 돌아오는 속도"), "physBone.pull", 0.1f, 1f, v => $"{v:F2}", out _slPbPull, out _lbPbPull));
+            _pathCCard.Add(CreateBoundFloatSlider(T("回弹速度 (Pull)", "戻り速度 (Pull)", "Pull", "복원력 (Pull)"), T("牵引脱离后恢复原位的速度", "元の位置へ戻る速さ", "Return speed to rest pose", "원래 위치로 돌아오는 속도"), "physBone.pull", 0.1f, 1f, v => $"{v:F2}", out _slPbPull, out _lbPbPull));
             _pathCCard.Add(CreateBoundFloatSlider(T("果冻弹性 (Spring)", "弾性 (Spring)", "Spring", "탄성 (Spring)"), T("回弹时的颤动幅度", "戻った際のぷるぷる感", "Jiggle elasticity on snap-back", "복귀 시 출렁임 강도"), "physBone.spring", 0.1f, 1f, v => $"{v:F2}", out _slPbSpring, out _lbPbSpring));
             _pathCCard.Add(CreateBoundFloatSlider(T("形状硬度 (Stiffness)", "硬さ (Stiffness)", "Stiffness", "강성 (Stiffness)"), T("保持原始轮廓的刚度", "元の形を保つ硬さ", "Stiffness preserving original silhouette", "원래 형태를 유지하는 단단함"), "physBone.stiffness", 0f, 1f, v => $"{v:F2}", out _slPbStiff, out _lbPbStiff));
             _pathCCard.Add(CreateBoundFloatSlider(T("防走动误晃 (Immobile)", "移動揺れ抑制 (Immobile)", "Immobile", "이동 흔들림 억제 (Immobile)"), T("抑制日常跑跳引发的多余晃动", "歩行やジャンプ時の不要な揺れを抑制", "Reduces unwanted bounce while walking/jumping", "걷거나 뛸 때 생기는 불필요한 흔들림 억제"), "physBone.immobile", 0f, 1f, v => $"{v:F2}", out _slPbImmobile, out _lbPbImmobile));
@@ -1301,6 +1272,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 SetSlider(_slInternalDragStrength, _lbInternalDragStrength, dyn.internalDragStrength, v => $"{v * 100f:F0}%");
                 SetSlider(_slInternalDragVel, _lbInternalDragVel, dyn.internalDragTriggerVelocity, v => $"{v:F3} m/s");
                 SetSlider(_slInternalDragBlend, _lbInternalDragBlend, dyn.internalDragBlendDuration, SpsTugL10n.FormatSeconds);
+                SetSlider(_slInternalDragRelease, _lbInternalDragRelease, dyn.internalDragReleaseDuration, SpsTugL10n.FormatSeconds);
 
                 _tgVelocityFriction.SetValueWithoutNotify(dyn.enableVelocityFriction);
                 _velocityGroup.EnableInClassList("sps-hidden", !dyn.enableVelocityFriction);
@@ -1431,8 +1403,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 AddAlertAction(T("自动找 Body", "Body 自動検索", "Auto Body", "Body 자동 찾기"), AutoLocateBody);
             if (SpsTugSocketResolver.ResolveSocketComponent(comp) == null)
                 AddAlertAction(T("选择 Socket ▾", "Socket 選択 ▾", "Pick Socket ▾", "소켓 선택 ▾"), () => ShowSocketMenu(comp));
-            if (comp.stretchMask == null)
-                AddAlertAction(T("查看遮罩绘制规范", "マスク描画ガイド", "Mask Painting Guide", "마스크 제작 가이드"), () => SpsMaskGuideWindow.OpenFor(comp), true);
             if (meshUnreadable)
                 AddAlertAction(T("开启 Read/Write", "Read/Write 有効化", "Enable Read/Write", "Read/Write 켜기"), () => FixMeshReadWrite(comp.targetMesh.sharedMesh), true);
             if (hasImportIssue)
@@ -1573,47 +1543,24 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 var origV = tess.preSubdividedOriginalMesh.vertexCount;
                 var newV = tess.preSubdividedMeshAsset.vertexCount;
                 _pathBSubdivNote.text = T(
-                    $"✓ 已启用预细分网格（{origV:N0} → {newV:N0} 顶点，上传构建期零耗时，保留全部 {shapeCount} 个形态键）。",
-                    $"✓ 事前細分化メッシュ有効（{origV:N0} → {newV:N0} 頂点・ビルド時間0・全 {shapeCount} SK 保持）。",
-                    $"✓ Pre-subdivided mesh active ({origV:N0} → {newV:N0} verts, zero upload overhead, all {shapeCount} BlendShapes preserved).",
-                    $"✓ 사전 세분화 메시 적용됨 ({origV:N0} → {newV:N0} 정점, 업로드 지연 없음, 블렌드셰이프 {shapeCount}개 유지).");
-                _pathBSubdivNote.RemoveFromClassList("sps-hidden");
-            }
-            else if (effective == SpsTugBackendMode.ProceduralBonePhysBone)
-            {
-                _pathBSubdivNote.text = T(
-                    "动骨模式推荐点击上方「提前生成细分网格」，一次性加密遮罩区拓扑，让动骨拉伸更圆润且上传零额外耗时。",
-                    "PhysBone モードでは上の「事前細分化メッシュ生成」を推奨します。滑らかな伸びと高速ビルドを両立できます。",
-                    "For PhysBone mode, click Pre-Subdivide Mesh above for smoother deformation with zero build-time overhead.",
-                    "PhysBone 모드에서는 위의 '세분화 메시 미리 생성'을 권장합니다. 부드러운 변형과 빠른 빌드를 동시에 얻을 수 있습니다.");
+                    $"✓ 预细分已生效（{origV:N0} → {newV:N0} 顶点）",
+                    $"✓ 事前細分化適用済（{origV:N0} → {newV:N0} 頂点）",
+                    $"✓ Pre-subdivided ({origV:N0} → {newV:N0} verts)",
+                    $"✓ 사전 세분화 적용됨 ({origV:N0} → {newV:N0} 정점)");
                 _pathBSubdivNote.RemoveFromClassList("sps-hidden");
             }
             else if (shapeCount > 60)
             {
                 _pathBSubdivNote.text = T(
-                    $"网格含 {shapeCount} 个形态键（>60），为防上传卡顿构建期会自动跳过细分；建议点击「提前生成细分网格」预先保存资产。",
-                    $"メッシュに {shapeCount} 個の SK があるためビルド時細分化は自動スキップされます。上のボタンで事前生成してください。",
-                    $"Mesh has {shapeCount} BlendShapes (>60), so build-time subdivision is skipped; use Pre-Subdivide Mesh above.",
-                    $"메시에 블렌드셰이프가 {shapeCount}개(>60) 있어 빌드 시 세분화가 건너뛰어집니다. 위 버튼으로 미리 생성하세요.");
-                _pathBSubdivNote.RemoveFromClassList("sps-hidden");
-            }
-            else if (lv == 0)
-            {
-                _pathBSubdivNote.text = T(
-                    "当前使用原始网格密度；可选择 1~2 阶在构建期自动细分，或点上方按钮提前生成网格资产。",
-                    "現在は元メッシュ密度を使用中。1〜2段階を選択するか、上のボタンで事前細分化できます。",
-                    "Using original mesh density; pick Lv 1–2 or click Pre-Subdivide Mesh above.",
-                    "현재 원본 메시 밀도 사용 중. 1~2단계를 선택하거나 위 버튼으로 미리 세분화할 수 있습니다.");
+                    $"⚠ 形态键 {shapeCount} 个（>60），请点上方「提前生成细分网格」",
+                    $"⚠ SK {shapeCount}個 (>60) のため「事前細分化メッシュ生成」を推奨",
+                    $"⚠ {shapeCount} BlendShapes (>60): use Pre-Subdivide Mesh above",
+                    $"⚠ 블렌드셰이프 {shapeCount}개 (>60): 위 사전 세분화 버튼 권장");
                 _pathBSubdivNote.RemoveFromClassList("sps-hidden");
             }
             else
             {
-                _pathBSubdivNote.text = T(
-                    $"构建期将对遮罩过渡带执行 {lv} 阶无裂缝细分（或点击上方按钮提前生成资产以省去每次上传耗时）。",
-                    $"ビルド時にマスク境界を {lv} 段階細分化します（事前生成すると毎回のビルドが高速化します）。",
-                    $"Will perform watertight Lv {lv} subdivision at build time (or pre-subdivide above for faster uploads).",
-                    $"빌드 시 마스크 전환 영역을 {lv}단계 세분화합니다 (미리 생성하면 매번 빌드 시간을 절약할 수 있습니다).");
-                _pathBSubdivNote.RemoveFromClassList("sps-hidden");
+                _pathBSubdivNote.AddToClassList("sps-hidden");
             }
 
             SetSlider(_slMaxTess, _lbMaxTess, tess.maxTessellationFactor, v => $"{v:F1}x");
@@ -1633,9 +1580,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var isRgba = comp.maskChannelMode == SpsTugMaskChannelMode.FourChannelRGBA;
             _maskSingleBtn.EnableInClassList("sps-seg-btn--active", !isRgba);
             _maskRgbaBtn.EnableInClassList("sps-seg-btn--active", isRgba);
-            _maskModeDesc.text = isRgba
-                ? T("RGBA：R = 拉扯权重 · B = 细分区域 · A = 局部柔软度。", "RGBA：R = 引き重み · B = 細分化 · A = 柔らかさ。", "RGBA: R = Pull · B = Subdivision · A = Softness.", "RGBA: R = 당김 · B = 세분화 · A = 부드러움.")
-                : T("黑白灰度：纯黑不动、纯白满拉、灰色柔和过渡（推荐）。", "グレースケール：黒＝固定、白＝最大引き、灰＝滑らか移行（推奨）。", "Grayscale: black = static, white = full pull, gray = smooth transition (recommended).", "흑백 그레이스케일: 검정=고정, 흰색=최대 당김, 회색=부드러운 전환 (권장).");
+            _maskModeDesc?.AddToClassList("sps-hidden");
         }
 
         // ==================================================================
@@ -1718,13 +1663,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             if (list == null || list.Count == 0)
             {
-                var empty = new Label(T(
-                    "可添加收口、嘴型或脸颊塑形形态键，随拉出距离自动渐变（Scene 预览实时可见）。",
-                    "口元や頬などのシェイプキーを追加すると、引き抜き距離に応じて滑らかに連動します。",
-                    "Add lip, pucker, or cheek BlendShapes that blend automatically as the socket pulls (live in Scene View).",
-                    "입 모양이나 볼 형태 블렌드셰이프를 추가하면 당김 거리에 맞춰 자동으로 변화합니다."));
-                empty.AddToClassList("sps-hint-badge");
-                _extraListContainer.Add(empty);
                 return;
             }
 
@@ -1795,7 +1733,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 var scaleToggle = new Toggle(T("随距离渐变", "距離に連動", "Scale with Pull", "거리 비례 변화"))
                 {
                     value = entry.scaleWithPull,
-                    tooltip = T("开启：在「开始 → 满值」拉出距离之间平滑过渡；关闭：进入拉扯即保持最大权重", "ON：開始〜満値距離で滑らかに補間 ／ OFF：引き始めで即座に最大", "ON: smoothly ramps between Start and Full pull; OFF: jumps to Max Weight on latch", "켬: 시작~최대 거리 사이 부드럽게 전환 / 끔: 당김 시작 시 즉시 최대치")
+                    tooltip = T("开启：在「开始 → 满值」距离之间平滑过渡；关闭：进入牵引即保持最大权重", "ON：開始〜満値距離で滑らかに補間 ／ OFF：開始時に即座に最大", "ON: smoothly ramps between Start and Full pull; OFF: jumps to Max Weight on latch", "켬: 시작~최대 거리 사이 부드럽게 전환 / 끔: 시작 시 즉시 최대치")
                 };
                 scaleToggle.RegisterValueChangedCallback(evt =>
                 {
@@ -2030,6 +1968,23 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 titleLbl.style.marginBottom = 6;
             }
 
+            return card;
+        }
+
+        private static VisualElement CreateCollapsibleCard(string title, string sessionKey, bool defaultExpanded, out VisualElement content)
+        {
+            var card = new VisualElement();
+            card.AddToClassList("sps-card");
+
+            var expanded = SessionState.GetBool(sessionKey, defaultExpanded);
+            var fold = new Foldout { text = title, value = expanded };
+            fold.AddToClassList("sps-card-foldout");
+            fold.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.target == fold) SessionState.SetBool(sessionKey, evt.newValue);
+            });
+            card.Add(fold);
+            content = fold.contentContainer;
             return card;
         }
 

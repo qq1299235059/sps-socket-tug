@@ -77,19 +77,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
             return Selection.gameObjects != null && Selection.gameObjects.Length > 0;
         }
 
-        [MenuItem(ToolsMenuRoot + "遮罩绘制规范...", false, 1)]
-        private static void OpenMaskGuide()
-        {
-            var component = SpsTugUiUtil.FindComponentInSelection();
-            SpsMaskGuideWindow.OpenFor(component);
-        }
-
-        [MenuItem(ToolsMenuRoot + "遮罩绘制规范...", true)]
-        private static bool OpenMaskGuideValidate()
-        {
-            return true;
-        }
-
         [MenuItem(ToolsMenuRoot + "导出预设 (.spstug)...", false, 20)]
         private static void ExportPresetMenu()
         {

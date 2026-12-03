@@ -330,14 +330,23 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.AreEqual(BlendTreeType.Simple1D, latchedTree.blendType, "轮盘不应篡改 Tug/Pull 为 2D 混合树");
             Assert.AreEqual(SpsTugConstants.ParamDepth, latchedTree.blendParameter);
 
-            // 3. Tug/PlugFit 必须是纯粹单状态 Override 层（仅 0~100% 驱动单个目标形态键，无额外转换）
+            // 3. Tug/PlugFit 必须是 Override 层，且仅在 SPS 吸附触发时从 Idle 切入 Attached 生效
             var fitLayer = controller.layers.FirstOrDefault(l => l.name == "Tug/PlugFit");
             Assert.IsNotNull(fitLayer, "缺少 Tug/PlugFit 层");
             Assert.AreEqual(AnimatorLayerBlendingMode.Override, fitLayer.blendingMode, "必须使用 Override 层驱动形态键");
-            Assert.AreEqual(1, fitLayer.stateMachine.states.Length, "纯形态键轮盘应仅包含单个 WheelActive 状态");
-            var active = fitLayer.stateMachine.defaultState;
-            Assert.AreEqual(0, active.transitions.Length, "纯形态键轮盘不应绑定任何多余状态转换");
-            var fitTree = active.motion as BlendTree;
+            var fitStates = fitLayer.stateMachine.states.Select(s => s.state).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "Idle", "Attached" }, fitStates.Select(s => s.name).ToArray(),
+                "半径调节轮盘应仅包含 Idle（未吸附归零）与 Attached（吸附生效）两态");
+            var fitIdle = fitStates.First(s => s.name == "Idle");
+            var fitAttached = fitStates.First(s => s.name == "Attached");
+            Assert.AreSame(fitIdle, fitLayer.stateMachine.defaultState, "未吸附时默认必须为 Idle（归零）");
+            Assert.IsTrue(fitIdle.transitions.Any(t =>
+                t.destinationState == fitAttached &&
+                t.conditions.Any(c => c.parameter == SpsTugConstants.ParamDepth && c.mode == AnimatorConditionMode.Less)));
+            Assert.IsTrue(fitAttached.transitions.Any(t =>
+                t.destinationState == fitIdle &&
+                t.conditions.Any(c => c.parameter == SpsTugConstants.ParamDepth && c.mode == AnimatorConditionMode.Greater)));
+            var fitTree = fitAttached.motion as BlendTree;
             Assert.IsNotNull(fitTree);
             Assert.AreEqual("SPS_Tug_PlugFit", fitTree.blendParameter);
             Assert.AreEqual(2, fitTree.children.Length);
@@ -376,6 +385,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             comp.dynamics.internalDragStrength = 0.75f;
             comp.dynamics.internalDragTriggerVelocity = 0.02f;
             comp.dynamics.internalDragBlendDuration = 0.12f;
+            comp.dynamics.internalDragReleaseDuration = 0.38f;
             instance.Component = comp;
 
             TugAnimatorGenerator.Build(controller, instance);
@@ -388,6 +398,8 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var toDrag = latched.transitions.FirstOrDefault(t => t.destinationState == drag);
             Assert.IsNotNull(toDrag, "Latched 必须可按外拔速度进入 InternalDrag");
+            Assert.AreEqual(TransitionInterruptionSource.SourceThenDestination, toDrag.interruptionSource,
+                "Latched -> InternalDrag 必须允许被极限回弹即时抢占，防止中速归位滞涩");
             Assert.IsTrue(toDrag.conditions.Any(c =>
                 c.parameter == SpsTugConstants.ParamVelocity &&
                 c.mode == AnimatorConditionMode.Greater &&
@@ -395,6 +407,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var dragBack = drag.transitions.FirstOrDefault(t => t.destinationState == latched);
             Assert.IsNotNull(dragBack, "往内推回时应能从 InternalDrag 回到 Latched");
+            Assert.AreEqual(0.38f, dragBack.duration, 1e-4f, "粘连态向内推回必须使用独立缓动时长");
+            Assert.AreEqual(TransitionInterruptionSource.SourceThenDestination, dragBack.interruptionSource,
+                "内推缓动期间也必须支持被极限回弹与反向再拉出即时抢占");
             Assert.IsTrue(dragBack.conditions.Any(c =>
                 c.parameter == SpsTugConstants.ParamVelocity &&
                 c.mode == AnimatorConditionMode.Less &&
@@ -402,6 +417,8 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var dragSnap = drag.transitions.FirstOrDefault(t => t.destinationState == snap);
             Assert.IsNotNull(dragSnap, "拉穿极限时应能直接从 InternalDrag 脱钩回弹");
+            Assert.AreSame(dragSnap, drag.transitions[0], "脱钩回弹必须拥有最高转换优先级");
+            Assert.AreEqual(0f, dragSnap.duration, 1e-5f, "过极限脱钩应为 0s 瞬切以消除中速滞涩");
 
             var dragTree = drag.motion as BlendTree;
             Assert.IsNotNull(dragTree, "InternalDrag 应为 1D Depth BlendTree");

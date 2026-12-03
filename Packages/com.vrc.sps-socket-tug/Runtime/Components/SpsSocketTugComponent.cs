@@ -135,9 +135,13 @@ namespace Vrc.SpsSocketTug
         [Range(0.005f, 0.20f)]
         public float internalDragTriggerVelocity = 0.02f;
 
-        [Tooltip("内部拉扯进入与推回收回的过渡时长（秒）。")]
+        [Tooltip("触发内部粘连牵引时的进入过渡时长（秒）。")]
         [Range(0.02f, 0.40f)]
         public float internalDragBlendDuration = 0.12f;
+
+        [Tooltip("粘连状态下向内推回时的回落缓动时长（秒）。越大回缩越柔和、越有粘滞跟手感；同时支持被极限回弹即时抢占，不会造成回弹滞涩。")]
+        [Range(0.05f, 0.80f)]
+        public float internalDragReleaseDuration = 0.35f;
     }
 
     [Serializable]
@@ -248,8 +252,8 @@ namespace Vrc.SpsSocketTug
         public bool systemToggleDefaultOn = true;
 
         [Header("菜单安装设置（无缝兼容 Modular Avatar）")]
-        [Tooltip("两项菜单同时启用时的子菜单名称；留空则直接平铺进目标菜单（或父级 MA Menu Group）。")]
-        public string menuFolderName = "SPS 拉扯";
+        [Tooltip("多项菜单同时启用时的子菜单名称；留空则直接平铺进目标菜单（或父级 MA Menu Group）。")]
+        public string menuFolderName = "SPS 牵引";
 
         [Tooltip("可选：指定安装到的目标 VRCExpressionsMenu 资产（与 MA Menu Installer 的 Install Target 一致；留空则自动挂入父级 MA 菜单或 Avatar 根菜单）。")]
         public ScriptableObject menuInstallTarget;

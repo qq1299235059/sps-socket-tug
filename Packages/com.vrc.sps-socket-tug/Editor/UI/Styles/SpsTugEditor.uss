@@ -10,6 +10,7 @@
     padding-right: 2px;
     color: #e4e6eb;
     font-size: 12px;
+    -unity-font-style: normal;
 }
 
 .sps-window-root {
@@ -86,7 +87,7 @@
 
 .sps-status-pill {
     font-size: 11px;
-    -unity-font-style: bold;
+    -unity-font-style: normal;
     border-radius: 10px;
     padding: 2px 9px;
     border-width: 1px;
@@ -265,7 +266,7 @@
     background-color: rgba(0, 0, 0, 0);
     color: #9ba3b0;
     font-size: 11px;
-    -unity-font-style: bold;
+    -unity-font-style: normal;
     transition-duration: 0.12s;
 }
 
@@ -317,8 +318,8 @@
 
 .sps-card-title {
     font-size: 12px;
-    -unity-font-style: bold;
-    color: #f0f2f7;
+    -unity-font-style: normal;
+    color: #f4f6fb;
     margin-bottom: 8px;
 }
 
@@ -361,8 +362,8 @@
 
 .sps-slot-label {
     font-size: 11px;
-    -unity-font-style: bold;
-    color: #d6dae3;
+    -unity-font-style: normal;
+    color: #e4e8f0;
 }
 
 .sps-light .sps-slot-label {
@@ -473,7 +474,7 @@
     background-color: #2e323a;
     color: #b8c0ce;
     font-size: 10px;
-    -unity-font-style: bold;
+    -unity-font-style: normal;
     transition-duration: 0.1s;
 }
 
@@ -645,9 +646,9 @@
 }
 
 .sps-diagram-title {
-    font-size: 10px;
-    -unity-font-style: bold;
-    color: #9ba5b5;
+    font-size: 11px;
+    -unity-font-style: normal;
+    color: #b0bac9;
     margin-bottom: 4px;
 }
 
@@ -735,8 +736,8 @@
 
 .sps-mode-card-title {
     font-size: 11px;
-    -unity-font-style: bold;
-    color: #eef2f9;
+    -unity-font-style: normal;
+    color: #f4f7fc;
     margin-bottom: 2px;
 }
 
@@ -790,7 +791,7 @@
 .sps-seg-btn--active {
     background-color: #3478d6;
     color: #ffffff;
-    -unity-font-style: bold;
+    -unity-font-style: normal;
 }
 
 /* ---------- Extra BlendShape List Item ---------- */
@@ -840,13 +841,39 @@
     color: #ffd085;
 }
 
-/* ---------- Foldout ---------- */
+/* ---------- Foldout & Collapsible Cards ---------- */
 .sps-foldout {
     margin-top: 4px;
 }
 
 .sps-foldout > Toggle {
     margin-left: 0;
+}
+
+.sps-card-foldout {
+    margin-top: 0;
+}
+
+.sps-card-foldout > Toggle {
+    margin-left: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 0;
+}
+
+.sps-card-foldout > Toggle > VisualElement > Label {
+    font-size: 12px;
+    color: #f4f6fb;
+    -unity-font-style: normal;
+}
+
+.sps-light .sps-card-foldout > Toggle > VisualElement > Label {
+    color: #1c1f24;
+}
+
+.sps-card-foldout > #unity-content {
+    margin-left: 0;
+    margin-top: 8px;
 }
 
 .sps-hint-badge {
