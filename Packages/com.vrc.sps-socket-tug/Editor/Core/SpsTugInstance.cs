@@ -47,12 +47,16 @@ namespace Vrc.SpsSocketTug.Editor.Core
         public float BoneAxisSign = 1f;
 
         public float MaxPullDistance = 0.045f;
+        public float ReleaseDepth = 0.045f;
         public float PullStartDepth = -0.015f;
         public float LatchEnterDepth = -0.03f;
         public float SnapBackDuration = 0.12f;
         public float SnapOvershoot = 0.35f;
         public bool VelocityEnabled = true;
         public bool RadiusEnabled = true;
+
+        /// <summary>有效的脱钩弹回深度（确保严格大于起拉位置）。</summary>
+        public float EffectiveReleaseDepth => Mathf.Max(PullStartDepth + 0.004f, ReleaseDepth);
 
         /// <summary>路径 A 材质属性名（与 SpsSocketTugCore.hlsl 严格一致）。</summary>
         public static readonly string[] MaterialPropertyNames =

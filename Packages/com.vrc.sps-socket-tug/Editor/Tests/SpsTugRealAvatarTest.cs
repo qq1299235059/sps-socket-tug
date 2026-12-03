@@ -27,7 +27,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
     {
         private const string ReportPrefix = "[SPS Socket Tug][RealAvatarTest]";
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run Real-Avatar Integration Test (VRCFury build)", priority = 201)]
+#endif
         public static void RunFromMenu()
         {
             var avatar = FindAvatar();

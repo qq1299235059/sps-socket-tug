@@ -23,6 +23,7 @@ struct SpsTugParams
     float  signedVel;         // FX 驱动：有符号运动速度
     float  maxPullDist;       // 最大粘连拉出距离（Local 单位）
     float  startPullDepth;    // 起始牵引深度阈值（Local 单位）
+    float  releaseDepth;      // 脱钩弹回极限深度（Local 单位，达到此处即满拉）
     float  falloffPower;      // 基础衰减幂次
     float  pinchStrength;     // 唇缘收束强度 [0..1]
     float  velPullFactor;     // 速度牵引增益
@@ -137,7 +138,9 @@ inline float3 SpsTugEvaluatePointSimpleWS(
 
     float radiusScale = lerp(1.0, saturate(p.plugRadius / max(1e-4, p.refPlugRadius)), p.scaleByRadius);
 
-    float pullDepthLocal = clamp(p.depth - p.startPullDepth, 0.0, p.maxPullDist);
+    float pullSpan       = max(1e-4, p.releaseDepth - p.startPullDepth);
+    float pullFrac       = saturate((p.depth - p.startPullDepth) / pullSpan);
+    float pullDepthLocal = pullFrac * p.maxPullDist;
     float velTermLocal   = (p.signedVel >= 0.0)
                          ? (p.signedVel * p.velPullFactor)
                          : (p.signedVel * p.velPullFactor * p.pushInStrength);
@@ -196,7 +199,9 @@ inline float3 SpsTugEvaluatePointWS(
     float radiusScale = lerp(1.0, saturate(p.plugRadius / max(1e-4, p.refPlugRadius)), p.scaleByRadius);
 
     // 轴向位移量支持正值（拔出牵引）与轻微负值（脱离瞬间过冲果冻回震或推入微陷）
-    float pullDepthLocal = clamp(p.depth - p.startPullDepth, 0.0, p.maxPullDist);
+    float pullSpan       = max(1e-4, p.releaseDepth - p.startPullDepth);
+    float pullFrac       = saturate((p.depth - p.startPullDepth) / pullSpan);
+    float pullDepthLocal = pullFrac * p.maxPullDist;
     float velTermLocal   = (p.signedVel >= 0.0)
                          ? (p.signedVel * p.velPullFactor)
                          : (p.signedVel * p.velPullFactor * p.pushInStrength);

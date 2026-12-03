@@ -30,7 +30,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
         private const string TessIncludeDirective = "#include \"Packages/com.vrc.sps-socket-tug/Shaders/Templates/Poiyomi/SpsTugPoiyomiTess.hlsl\"";
 
         /// <summary>生成器逻辑版本：修改注入策略时递增，使旧缓存自动失效。</summary>
-        private const string GeneratorVersion = "v1";
+        private const string GeneratorVersion = "v2";
 
         private static readonly Regex VertexVertRegex = new Regex(
             @"(?<indent>[ \t]*)#pragma[ \t]+vertex[ \t]+vert\b",

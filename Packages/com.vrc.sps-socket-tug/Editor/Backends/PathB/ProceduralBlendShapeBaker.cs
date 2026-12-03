@@ -58,11 +58,12 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
             }
 
             var pullRadius = geo.referencePlugRadius;
+            var releaseDepth = geo.GetEffectiveReleaseDepth();
 
             for (var frame = 0; frame < FrameWeights.Length; frame++)
             {
                 var t = FrameWeights[frame] / 100f;
-                var depth = Mathf.Lerp(geo.pullStartDepth, geo.maxPullDistance, t);
+                var depth = Mathf.Lerp(geo.pullStartDepth, releaseDepth, t);
                 var p = SpsTugDeformationMath.BuildBakeParams(inst, depth, 1f, pullRadius);
 
                 var deltaVertices = new Vector3[vertexCount];
@@ -87,7 +88,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
 
             // 推入/回弹过冲形态键：沿拔出轴反向轻微内陷，配合崩开回弹的果冻过冲
             {
-                var p = SpsTugDeformationMath.BuildBakeParams(inst, geo.maxPullDistance, -0.45f, pullRadius);
+                var p = SpsTugDeformationMath.BuildBakeParams(inst, releaseDepth, -0.45f, pullRadius);
                 var deltaVertices = new Vector3[vertexCount];
                 for (var i = 0; i < vertexCount; i++)
                 {

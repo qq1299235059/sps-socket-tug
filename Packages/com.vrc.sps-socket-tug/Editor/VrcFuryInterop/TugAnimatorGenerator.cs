@@ -222,15 +222,16 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             backToLatched.duration = Mathf.Clamp(bs.preTugBlendDuration, 0f, 0.5f);
             backToLatched.AddCondition(AnimatorConditionMode.Less, bs.preTugLeadDepth, SpsTugConstants.ParamDepth);
 
+            var releaseDepth = binding.EffectiveReleaseDepth;
             var release = openState.AddTransition(idleState);
             release.hasExitTime = false;
             release.duration = Mathf.Max(0.04f, binding.SnapBackDuration * 0.5f);
-            release.AddCondition(AnimatorConditionMode.Greater, binding.MaxPullDistance, SpsTugConstants.ParamDepth);
+            release.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
             var unlatch = latchedState.AddTransition(idleState);
             unlatch.hasExitTime = false;
             unlatch.duration = 0.08f;
-            unlatch.AddCondition(AnimatorConditionMode.Greater, binding.MaxPullDistance * 4f, SpsTugConstants.ParamDepth);
+            unlatch.AddCondition(AnimatorConditionMode.Greater, Mathf.Max(releaseDepth + 0.15f, releaseDepth * 4f), SpsTugConstants.ParamDepth);
 
             if (hasToggle)
             {
@@ -503,11 +504,12 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             enter.AddCondition(AnimatorConditionMode.Less, binding.LatchEnterDepth, SpsTugConstants.ParamDepth);
             if (hasToggle) enter.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
 
-            // Latched -> SnapBounce：超过最大粘连距离后脱钩
+            // Latched -> SnapBounce：超过脱钩极限位置后立刻脱钩回弹
+            var releaseDepth = binding.EffectiveReleaseDepth;
             var snap = latchedState.AddTransition(snapState);
             snap.hasExitTime = false;
             snap.duration = binding.Kind == SpsTugTargetKind.BoneTransform ? 0f : 0.02f;
-            snap.AddCondition(AnimatorConditionMode.Greater, binding.MaxPullDistance, SpsTugConstants.ParamDepth);
+            snap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
             // Latched <-> Wrap：恒定权重修正形态键的触发状态
             if (wrapState != null)
@@ -525,7 +527,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 var wrapToSnap = wrapState.AddTransition(snapState);
                 wrapToSnap.hasExitTime = false;
                 wrapToSnap.duration = 0.02f;
-                wrapToSnap.AddCondition(AnimatorConditionMode.Greater, binding.MaxPullDistance, SpsTugConstants.ParamDepth);
+                wrapToSnap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
                 if (hasToggle)
                 {
@@ -553,7 +555,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             var unlatch = latchedState.AddTransition(idleState);
             unlatch.hasExitTime = false;
             unlatch.duration = 0.08f;
-            unlatch.AddCondition(AnimatorConditionMode.Greater, binding.MaxPullDistance * 4f, SpsTugConstants.ParamDepth);
+            unlatch.AddCondition(AnimatorConditionMode.Greater, Mathf.Max(releaseDepth + 0.15f, releaseDepth * 4f), SpsTugConstants.ParamDepth);
 
             // 总开关关闭时立即强制归零
             if (hasToggle)
@@ -734,7 +736,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                         new Keyframe(t2, overshoot * 0.12f),
                         new Keyframe(t3, 0f)
                     });
-                    SetMaterialFloat(clip, path, type, SpsTugConstants.PropDepth, binding.MaxPullDistance, length);
+                    SetMaterialFloat(clip, path, type, SpsTugConstants.PropDepth, binding.EffectiveReleaseDepth, length);
                     SetMaterialFloat(clip, path, type, SpsTugConstants.PropPlugRadius, 0.02f, length);
                     SetMaterialFloat(clip, path, type, SpsTugConstants.PropSignedVelocity, 0f, length);
                     break;
@@ -784,7 +786,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             };
 
             var startDepth = binding.PullStartDepth;
-            var endDepth = binding.MaxPullDistance;
+            var endDepth = binding.EffectiveReleaseDepth;
             if (endDepth <= startDepth + 1e-4f) endDepth = startDepth + 1e-3f;
             var totalSpan = endDepth - startDepth;
 

@@ -18,7 +18,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
     {
         private const string LogPrefix = "[SPS Socket Tug][BatchRunner]";
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run All Integration Tests (batch)", priority = 206)]
+#endif
         public static void RunAllFromMenu()
         {
             var allPassed = RunInternal(false);

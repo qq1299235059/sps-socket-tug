@@ -14,7 +14,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
     {
         private float _latchDepth = -0.030f;
         private float _pullStart = -0.015f;
-        private float _maxPull = 0.045f;
+        private float _releaseDepth = 0.045f;
         private bool _wrapEnabled;
         private float _wrapLeadDepth = -0.020f;
         private float _previewStretch = 0.65f;
@@ -25,11 +25,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
             generateVisualContent += OnGenerate;
         }
 
-        public void UpdateValues(float latch, float start, float maxPull, bool wrapEnabled, float wrapLead, float previewStretch)
+        public void UpdateValues(float latch, float start, float releaseDepth, bool wrapEnabled, float wrapLead, float previewStretch)
         {
             _latchDepth = latch;
             _pullStart = start;
-            _maxPull = maxPull;
+            _releaseDepth = Mathf.Max(start + 0.004f, releaseDepth);
             _wrapEnabled = wrapEnabled;
             _wrapLeadDepth = wrapLead;
             _previewStretch = Mathf.Clamp01(previewStretch);
@@ -68,19 +68,19 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var xLatch = MapX(_latchDepth);
             var xZero = MapX(0f);
             var xStart = MapX(_pullStart);
-            var xMax = MapX(_maxPull);
+            var xRelease = MapX(_releaseDepth);
 
             p.fillColor = new Color(0.20f, 0.72f, 0.96f, 0.32f);
             p.BeginPath();
             TraceRect(p, padX, trackY - trackH * 0.5f, Mathf.Max(2f, xLatch - padX), trackH);
             p.Fill();
 
-            // 3. 粘连拉伸区（pullStart 到 maxPull）
-            if (xMax > xStart)
+            // 3. 粘连拉伸区（pullStart 到 releaseDepth）
+            if (xRelease > xStart)
             {
                 p.fillColor = new Color(1.0f, 0.52f, 0.22f, 0.62f);
                 p.BeginPath();
-                TraceRect(p, xStart, trackY - trackH * 0.5f, xMax - xStart, trackH);
+                TraceRect(p, xStart, trackY - trackH * 0.5f, xRelease - xStart, trackH);
                 p.Fill();
             }
 
@@ -100,10 +100,9 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 DrawDiamond(p, xWrap, trackY - 11f, new Color(0.75f, 0.48f, 1f, 1f), 4.5f);
             }
             DrawMarker(p, xStart, trackY, new Color(1f, 0.78f, 0.24f, 1f), 5f);
-            DrawMarker(p, xMax, trackY, new Color(1f, 0.38f, 0.36f, 1f), 5.5f);
 
             // 6. 当前预览拉伸点
-            var previewDepth = Mathf.Lerp(_pullStart, _maxPull, _previewStretch);
+            var previewDepth = Mathf.Lerp(_pullStart, _releaseDepth, _previewStretch);
             var xPrev = MapX(previewDepth);
             p.fillColor = new Color(1f, 0.94f, 0.45f, 1f);
             p.strokeColor = new Color(0.1f, 0.1f, 0.12f, 0.9f);
@@ -328,7 +327,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
             _image.AddToClassList("sps-mask-thumb-img");
             _image.AddToClassList("sps-hidden");
 
-            _emptyLabel = new Label("未设置\n遮罩");
+            _emptyLabel = new Label(SpsTugL10n.T("未设置\n遮罩", "マスク\n未設定", "No\nMask", "마스크\n미지정"));
             _emptyLabel.AddToClassList("sps-mask-empty");
 
             Add(_image);

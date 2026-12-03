@@ -218,6 +218,12 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                     return false;
                 }
 
+                // 兼容 v1.0.0 旧预设文件（尚未包含 snapReleaseDepth 字段时自动沿用 maxPullDistance）
+                if (dto.geometry != null && json.IndexOf("\"snapReleaseDepth\"", StringComparison.Ordinal) < 0)
+                {
+                    dto.geometry.snapReleaseDepth = dto.geometry.maxPullDistance;
+                }
+
                 if (dto.formatVersion > CurrentFormatVersion)
                 {
                     summary = $"该预设版本（v{dto.formatVersion}）高于当前插件支持的版本（v{CurrentFormatVersion}），请先升级插件。";

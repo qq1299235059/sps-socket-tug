@@ -27,7 +27,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
         private const string TempFolder = "Assets/SpsSocketTug_SmokeTest";
         private const string ReportPrefix = "[SPS Socket Tug][SmokeTest]";
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run Integration Smoke Test", priority = 200)]
+#endif
         public static void RunFromMenu()
         {
             string report;

@@ -37,6 +37,7 @@ Shader "Hidden/SpsSocketTug/Standalone Tessellated"
         _SocketLocalAxis("Socket Local Axis", Vector) = (0, 0, 1, 0)
         _MaxPullDist("Max Pull Distance", Float) = 0.045
         _StartPullDepth("Start Pull Depth", Float) = -0.015
+        _ReleaseDepth("Release Depth", Float) = 0.045
         _FalloffPower("Falloff Power", Float) = 1.65
         _PinchStrength("Pinch Strength", Float) = 0.85
         _VelPullFactor("Velocity Pull Factor", Float) = 0.015
@@ -84,6 +85,7 @@ Shader "Hidden/SpsSocketTug/Standalone Tessellated"
         float4 _SocketLocalAxis;
         float _MaxPullDist;
         float _StartPullDepth;
+        float _ReleaseDepth;
         float _FalloffPower;
         float _PinchStrength;
         float _VelPullFactor;
@@ -191,6 +193,7 @@ Shader "Hidden/SpsSocketTug/Standalone Tessellated"
             p.signedVel = _SPSSignedVel;
             p.maxPullDist = _MaxPullDist;
             p.startPullDepth = _StartPullDepth;
+            p.releaseDepth = _ReleaseDepth;
             p.falloffPower = _FalloffPower;
             p.pinchStrength = _PinchStrength;
             p.velPullFactor = _VelPullFactor;

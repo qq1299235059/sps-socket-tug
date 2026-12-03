@@ -52,6 +52,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             src.maskChannelMode = SpsTugMaskChannelMode.FourChannelRGBA;
 
             src.geometry.maxPullDistance = 0.068f;
+            src.geometry.snapReleaseDepth = 0.022f;
             src.geometry.pullStartDepth = -0.018f;
             src.geometry.latchEnterDepth = -0.042f;
             src.geometry.falloffPower = 2.15f;
@@ -129,6 +130,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.AreEqual(SpsTugBackendMode.GpuShaderTessellation, dst.backendMode);
             Assert.AreEqual(SpsTugMaskChannelMode.FourChannelRGBA, dst.maskChannelMode);
             Assert.AreEqual(0.068f, dst.geometry.maxPullDistance, 1e-5f);
+            Assert.AreEqual(0.022f, dst.geometry.snapReleaseDepth, 1e-5f);
             Assert.AreEqual(-0.042f, dst.geometry.latchEnterDepth, 1e-5f);
             Assert.IsTrue(dst.geometry.invertOutwardAxis);
             Assert.IsFalse(dst.dynamics.enableVelocityFriction);

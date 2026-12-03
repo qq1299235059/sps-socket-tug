@@ -98,7 +98,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 _scroll = Vector2.zero;
             }
 
-            if (GUILayout.Button("清空", EditorStyles.miniButton, GUILayout.Width(38f)))
+            if (GUILayout.Button(SpsTugL10n.T("清空", "クリア", "Clear", "지우기"), EditorStyles.miniButton, GUILayout.Width(44f)))
             {
                 _onSelected?.Invoke(string.Empty);
                 editorWindow.Close();
@@ -113,17 +113,33 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 _focusedSearch = true;
             }
 
-            var meshName = _renderer != null && _renderer.sharedMesh != null ? _renderer.sharedMesh.name : "<未指定网格>";
-            GUILayout.Label($"网格：{meshName}  |  匹配 {_filtered.Count} / {_allEntries.Count} 个形态键", EditorStyles.miniLabel);
+            var meshName = _renderer != null && _renderer.sharedMesh != null
+                ? _renderer.sharedMesh.name
+                : SpsTugL10n.T("<未指定网格>", "<メッシュ未設定>", "<No Mesh>", "<메시 미지정>");
+            GUILayout.Label(
+                SpsTugL10n.T(
+                    $"网格：{meshName}  |  匹配 {_filtered.Count} / {_allEntries.Count} 个形态键",
+                    $"メッシュ：{meshName}  |  {_filtered.Count} / {_allEntries.Count} 件",
+                    $"Mesh: {meshName}  |  {_filtered.Count} / {_allEntries.Count} BlendShapes",
+                    $"메시: {meshName}  |  {_filtered.Count} / {_allEntries.Count} 블렌드셰이프"),
+                EditorStyles.miniLabel);
             EditorGUILayout.Space(2f);
 
             if (_allEntries.Count == 0)
             {
-                EditorGUILayout.HelpBox("目标网格上没有可用的形态键（BlendShapes）。请先指定正确的 Target Mesh。", MessageType.Info);
+                EditorGUILayout.HelpBox(SpsTugL10n.T(
+                    "目标网格上没有可用的形态键（BlendShapes）。请先指定正确的 Target Mesh。",
+                    "対象メッシュに利用可能なシェイプキー（BlendShape）がありません。Target Mesh を確認してください。",
+                    "No BlendShapes found on the target mesh. Please assign a valid Target Mesh first.",
+                    "대상 메시에 사용 가능한 블렌드셰이프가 없습니다. Target Mesh를 먼저 지정하세요."), MessageType.Info);
             }
             else if (_filtered.Count == 0)
             {
-                EditorGUILayout.HelpBox("没有匹配「" + _search + "」的形态键。", MessageType.None);
+                EditorGUILayout.HelpBox(SpsTugL10n.T(
+                    $"没有匹配「{_search}」的形态键。",
+                    $"「{_search}」に一致するシェイプキーがありません。",
+                    $"No BlendShapes match \"{_search}\".",
+                    $"\"{_search}\"와 일치하는 블렌드셰이프가 없습니다."), MessageType.None);
             }
             else
             {
@@ -160,7 +176,12 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
                 if (_filtered.Count > limit)
                 {
-                    GUILayout.Label($"…… 还有 {_filtered.Count - limit} 个，请输入关键词进一步筛选", EditorStyles.centeredGreyMiniLabel);
+                    var rem = _filtered.Count - limit;
+                    GUILayout.Label(SpsTugL10n.T(
+                        $"…… 还有 {rem} 个，请输入关键词进一步筛选",
+                        $"…… 他 {rem} 件。キーワードで絞り込んでください",
+                        $"... {rem} more. Type to filter further",
+                        $"... 외 {rem}개. 키워드로 더 필터링하세요"), EditorStyles.centeredGreyMiniLabel);
                 }
 
                 EditorGUILayout.EndScrollView();

@@ -29,7 +29,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
         private const string ReportPrefix = "[SPS Socket Tug][VisualRender]";
         private const int ImageSize = 768;
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Render Visual Preview (before/after)", priority = 210)]
+#endif
         public static void RunFromMenu()
         {
             var ok = Run(out var report);

@@ -408,6 +408,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
                 Kind = SpsTugTargetKind.MaterialProperties,
                 Renderer = renderer,
                 MaxPullDistance = geometry.maxPullDistance,
+                ReleaseDepth = geometry.GetEffectiveReleaseDepth(),
                 PullStartDepth = geometry.pullStartDepth,
                 LatchEnterDepth = geometry.latchEnterDepth,
                 SnapBackDuration = inst.Dynamics.snapBackDuration,
@@ -458,6 +459,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
 
             SetFloatIfPresent(material, "_MaxPullDist", geometry.maxPullDistance);
             SetFloatIfPresent(material, "_StartPullDepth", geometry.pullStartDepth);
+            SetFloatIfPresent(material, "_ReleaseDepth", geometry.GetEffectiveReleaseDepth());
             SetFloatIfPresent(material, "_FalloffPower", geometry.falloffPower);
             SetFloatIfPresent(material, "_PinchStrength", Mathf.Clamp01(geometry.rimPinchStrength));
             SetFloatIfPresent(material, "_VelPullFactor", dynamics.velocityPullBoost);

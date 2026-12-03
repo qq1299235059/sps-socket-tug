@@ -15,6 +15,7 @@ float4 _SocketLocalOrigin;
 float4 _SocketLocalAxis;
 float _MaxPullDist;
 float _StartPullDepth;
+float _ReleaseDepth;
 float _FalloffPower;
 float _PinchStrength;
 float _VelocityPullFactor;
@@ -32,6 +33,7 @@ inline SpsTugParams SpsTugLilToonBuildParams()
     p.signedVel         = _SPSSignedVel;
     p.maxPullDist       = _MaxPullDist;
     p.startPullDepth    = _StartPullDepth;
+    p.releaseDepth      = _ReleaseDepth;
     p.falloffPower      = _FalloffPower;
     p.pinchStrength     = _PinchStrength;
     p.velPullFactor     = _VelocityPullFactor;

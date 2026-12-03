@@ -25,7 +25,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
         private const string ToggleParam = "SPS_Tug_Enable";
         private const string WheelParam = "SPS_Tug_PlugFit";
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run Wrap & Radial Wheel Test", priority = 209)]
+#endif
         public static void RunFromMenu()
         {
             var ok = Run(out var report);

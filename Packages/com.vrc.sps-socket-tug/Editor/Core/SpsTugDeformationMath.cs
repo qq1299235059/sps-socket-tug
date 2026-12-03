@@ -11,6 +11,7 @@ namespace Vrc.SpsSocketTug.Editor.Core
         public float SignedVelocity;
         public float MaxPullDist;
         public float StartPullDepth;
+        public float ReleaseDepth;
         public float FalloffPower;
         public float PinchStrength;
         public float VelPullFactor;
@@ -37,7 +38,9 @@ namespace Vrc.SpsSocketTug.Editor.Core
 
             var radiusScale = Mathf.Lerp(1f, Mathf.Clamp01(p.PlugRadius / Mathf.Max(1e-4f, p.RefPlugRadius)), Mathf.Clamp01(p.ScaleByRadius));
 
-            var pullDepthLocal = Mathf.Clamp(p.Depth - p.StartPullDepth, 0f, p.MaxPullDist);
+            var pullSpan = Mathf.Max(1e-4f, p.ReleaseDepth - p.StartPullDepth);
+            var pullFrac = Mathf.Clamp01((p.Depth - p.StartPullDepth) / pullSpan);
+            var pullDepthLocal = pullFrac * p.MaxPullDist;
             var velTermLocal = p.SignedVelocity >= 0f
                 ? p.SignedVelocity * p.VelPullFactor
                 : p.SignedVelocity * p.VelPullFactor * p.PushInStrength;
@@ -79,6 +82,7 @@ namespace Vrc.SpsSocketTug.Editor.Core
                 SignedVelocity = 0f,
                 MaxPullDist = geo.maxPullDistance,
                 StartPullDepth = geo.pullStartDepth,
+                ReleaseDepth = geo.GetEffectiveReleaseDepth(),
                 FalloffPower = geo.falloffPower,
                 PinchStrength = geo.rimPinchStrength,
                 VelPullFactor = inst.Dynamics.velocityPullBoost,

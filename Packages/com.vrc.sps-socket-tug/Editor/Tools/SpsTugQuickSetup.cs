@@ -86,18 +86,5 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                    || (Selection.activeGameObject != null &&
                        Selection.activeGameObject.GetComponentInChildren<SkinnedMeshRenderer>() != null);
         }
-
-        [MenuItem("Tools/SPS Socket Tug/检查场景内组件状态", false, 12)]
-        private static void ReportMissingMasks()
-        {
-            var components = Object.FindObjectsOfType<Vrc.SpsSocketTug.SpsSocketTugComponent>();
-            var report = string.Join("\n", components.Select(c =>
-                (c == null ? "(null)" : c.gameObject.name) +
-                " | mask: " + (c != null && c.stretchMask != null ? c.stretchMask.name : "<未指定>") +
-                " | mesh: " + (c != null && c.targetMesh != null ? c.targetMesh.name : "<未指定>")));
-
-            Debug.Log($"[SPS Socket Tug] 场景内组件 {components.Length} 个：\n{report}");
-            EditorUtility.DisplayDialog("SPS Socket Tug", $"场景内共有 {components.Length} 个 SPS Socket Tug 组件，详情见 Console。", "OK");
-        }
     }
 }

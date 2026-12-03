@@ -8,6 +8,7 @@
                         _SocketLocalAxis   ("Socket Outward Axis (OS)", Vector) = (0,0,1,0)
                         _MaxPullDist    ("Max Pull Distance", Float) = 0.045
                         _StartPullDepth ("Start Pull Depth", Float) = -0.015
+                        _ReleaseDepth   ("Release Depth", Float) = 0.045
                         _FalloffPower   ("Falloff Power", Float) = 1.65
                         _PinchStrength  ("Rim Pinch", Range(0,1)) = 0.85
                         _VelocityPullFactor ("Velocity Pull Factor", Float) = 0.015

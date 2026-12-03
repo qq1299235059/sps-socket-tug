@@ -22,7 +22,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
         private const string AvatarName = "__SpsTug_PathC_Avatar";
         private const string ReportPrefix = "[SPS Socket Tug][PathCTest]";
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run Path C Bone Test", priority = 202)]
+#endif
         public static void RunFromMenu()
         {
             var ok = Run(out var report);

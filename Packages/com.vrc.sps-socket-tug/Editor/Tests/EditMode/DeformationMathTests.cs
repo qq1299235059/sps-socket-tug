@@ -12,7 +12,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
     {
         private const float MaxPull = 0.045f;
 
-        private static SpsTugEvalParams Params(float latch, float depth, float plugRadius = 0.02f)
+        private static SpsTugEvalParams Params(float latch, float depth, float plugRadius = 0.02f, float releaseDepth = MaxPull)
         {
             return new SpsTugEvalParams
             {
@@ -22,6 +22,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
                 SignedVelocity = 0f,
                 MaxPullDist = MaxPull,
                 StartPullDepth = -0.015f,
+                ReleaseDepth = releaseDepth,
                 FalloffPower = 1.65f,
                 PinchStrength = 0.85f,
                 VelPullFactor = 0.015f,
@@ -116,6 +117,21 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             var thickResult = SpsTugDeformationMath.Evaluate(vertex, 1f, 0f, 0.5f, thick);
 
             Assert.Less(thinResult.z, thickResult.z, "细物体应触发更小幅度，避免过度外翻");
+        }
+
+        [Test]
+        public void IndependentReleaseDepth_ReachesFullStretchExactlyAtReleaseDepth()
+        {
+            // 起拉 -15mm，极限位置调近到 +15mm，但最大拉长距离仍为 45mm
+            var vertex = new Vector3(0.005f, 0f, 0f);
+            var pAtRelease = Params(1f, 0.015f, 0.025f, releaseDepth: 0.015f);
+            var pMid = Params(1f, 0.000f, 0.025f, releaseDepth: 0.015f);
+
+            var rAtRelease = SpsTugDeformationMath.Evaluate(vertex, 1f, 0f, 0.5f, pAtRelease);
+            var rMid = SpsTugDeformationMath.Evaluate(vertex, 1f, 0f, 0.5f, pMid);
+
+            Assert.AreEqual(MaxPull, rAtRelease.z - vertex.z, 1e-4f, "到达独立脱钩极限深度时应恰好达到 100% MaxPullDist");
+            Assert.AreEqual(MaxPull * 0.5f, rMid.z - vertex.z, 1e-4f, "起拉与极限正中点应恰好达到 50% MaxPullDist");
         }
     }
 }

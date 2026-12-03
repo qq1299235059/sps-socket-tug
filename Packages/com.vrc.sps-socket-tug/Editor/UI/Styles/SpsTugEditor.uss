@@ -139,6 +139,66 @@
     color: #555c66;
 }
 
+.sps-hero-bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+}
+
+.sps-hero-bottom .sps-hero-sub {
+    margin-top: 0;
+    flex-shrink: 1;
+    margin-right: 6px;
+}
+
+.sps-lang-bar {
+    flex-direction: row;
+    background-color: #1c1e23;
+    border-width: 1px;
+    border-color: #363b45;
+    border-radius: 5px;
+    padding: 1px;
+    flex-shrink: 0;
+}
+
+.sps-light .sps-lang-bar {
+    background-color: #d2d6dc;
+    border-color: #b5bac2;
+}
+
+.sps-lang-btn {
+    height: 17px;
+    min-width: 24px;
+    margin: 0 1px;
+    padding: 0 4px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #8f98a8;
+    font-size: 9px;
+    -unity-font-style: bold;
+}
+
+.sps-lang-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #eef2f9;
+}
+
+.sps-light .sps-lang-btn {
+    color: #505662;
+}
+
+.sps-lang-btn--active {
+    background-color: #3478d6;
+    color: #ffffff;
+}
+
+.sps-lang-btn--active:hover {
+    background-color: #3f85e6;
+    color: #ffffff;
+}
+
 /* ---------- Alert Strip ---------- */
 .sps-alert {
     border-radius: 7px;

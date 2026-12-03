@@ -341,5 +341,29 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.AreEqual("SPS_Tug_PlugFit", fitTree.blendParameter);
             Assert.AreEqual(2, fitTree.children.Length);
         }
+
+        [Test]
+        public void IndependentReleaseDepth_TriggersSnapBounceAtReleaseDepthNotMaxPull()
+        {
+            var instance = CreateInstance(SpsTugTargetKind.BlendShape, out var controller);
+            instance.Binding.MaxPullDistance = 0.060f;
+            instance.Binding.PullStartDepth = -0.015f;
+            instance.Binding.ReleaseDepth = 0.018f; // 用户将红色极限环调近至 +18mm
+
+            TugAnimatorGenerator.Build(controller, instance);
+
+            var states = controller.layers[0].stateMachine.states.Select(s => s.state).ToArray();
+            var latched = states.First(s => s.name == "Latched");
+            var snap = states.First(s => s.name == "SnapBounce");
+
+            var escape = latched.transitions.First(t => t.destinationState == snap);
+            Assert.AreEqual(0.018f, escape.conditions.First().threshold, 1e-5f,
+                "Latched -> SnapBounce 必须严格在独立 ReleaseDepth (+18mm) 触发，而不是 MaxPullDistance (+60mm)");
+
+            var tree = latched.motion as BlendTree;
+            Assert.IsNotNull(tree);
+            Assert.AreEqual(0.018f, tree.children[tree.children.Length - 1].threshold, 1e-5f,
+                "Latched BlendTree 满拉终点应与 ReleaseDepth 严格一致，消除满拉不回弹死区");
+        }
     }
 }

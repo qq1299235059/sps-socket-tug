@@ -12,6 +12,32 @@
 
 ---
 
+## [1.1.0] — 独立脱钩极限滑条、丝滑形态键滑杆、四语言适配与菜单精简
+
+### Added
+
+- **独立「脱钩极限位置（红色圆环）」手动滑条（`geometry.snapReleaseDepth`）**：
+  - 将「最大拉长距离（`maxPullDistance`）」与「脱钩弹回极限位置（`snapReleaseDepth`）」彻底解耦，同步贯通 CPU 变形公式、HLSL（Standalone / lilToon / Poiyomi `_ReleaseDepth`）、Path A / B / C 后端、FX 动画状态机与 Scene 3D 红色极限环；
+  - 拔出到达 `snapReleaseDepth` 时变形恰好达到 100%，超过瞬间立即触发 `Latched -> SnapBounce` 弹回，彻底消除过去「起拉为负值时形变提前拉满却未到脱钩阈值导致不回弹」的死区问题；
+  - `.spstug` 预设导入完全兼容 v1.0.0 旧预设文件。
+- **中日英韩四语言界面适配（`SpsTugL10n`）**：
+  - 支持 **简体中文 / 日本語 / English / 한국어** 四种语言，Inspector 顶部内置一键切换药丸（`中 / 日 / EN / 한`），自动记忆于 `EditorPrefs` 并同步刷新遮罩绘制规范窗口、形态键选择器与 Scene 3D 刻度标签。
+
+### Changed & Improved
+
+- **页签名称优化**：「拉扯手感」更名为 **「拉扯设置」**（及其日/英/韩对应译文）；移除「拔出阶段示意图」中多余的红色「弹回」标记与图例项。
+- **彻底解决联动形态键滑杆拖动滞涩感**：
+  - 为 `SpsTugScenePreview` 新增零重建快速求值路径 `ReevaluateDeformationOnly()`，滑杆连续拖动时不再销毁重建蒙皮矩阵、边集合与形态键顶点缓冲；
+  - 为联动形态键列表增加结构签名缓存与就地数值更新，彻底消除拖动期间重建滑杆 DOM 造成的卡顿与跟手延迟。
+- **清理冗余菜单栏选项**：
+  - 移除 `QuickStart 使用指南`、`自动填充选中组件`、`检查场景内组件状态`，并将开发期测试菜单项收归 `#if SPS_TUG_DEV_MENU` 编译宏控制，顶部 `Tools/SPS Socket Tug/` 仅保留精简实用的 `遮罩绘制规范...`、`导出预设 (.spstug)...`、`导入预设 (.spstug)...`。
+
+### Fixed
+
+- **升级兼容性修复（lilToon 同源细分缓存）**：`LilToonTessShaderGenerator` 改为直接 `#include` 包内 `SpsTugLilToonDeform.hlsl`，并在编辑器加载时自动清理旧版本缺少 `_ReleaseDepth` 的缓存子目录，防止从 v1.0.0 升级后出现 DX11 着色器编译报错。
+
+---
+
 ## [1.0.0] — UI/UX 全面重构、Poiyomi 同源适配与游戏内控制升级
 
 ### Added

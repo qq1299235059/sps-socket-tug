@@ -34,7 +34,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
             "Hidden/lilToonTransparent"
         };
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run lilToon Same-Source Tessellation Test", priority = 205)]
+#endif
         public static void RunFromMenu()
         {
             var ok = Run(out var report);

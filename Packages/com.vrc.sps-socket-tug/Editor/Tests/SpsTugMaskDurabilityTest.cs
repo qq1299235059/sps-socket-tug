@@ -22,7 +22,9 @@ namespace Vrc.SpsSocketTug.Editor.Tests
         private const string AvatarName = "__SpsTug_MaskDurability_Avatar";
         private const string ReportPrefix = "[SPS Socket Tug][MaskDurability]";
 
+#if SPS_TUG_DEV_MENU
         [MenuItem("Tools/SPS Socket Tug/开发者测试 (Dev)/Run Mask Durability Test", priority = 207)]
+#endif
         public static void RunFromMenu()
         {
             var ok = Run(out var report);

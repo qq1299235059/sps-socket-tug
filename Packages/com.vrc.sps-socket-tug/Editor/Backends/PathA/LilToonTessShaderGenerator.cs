@@ -25,6 +25,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
     ///  3. 复制对应的 ltspass_tess_*.shader 与 lts_tess*.shader，重命名并改写 UsePass 指向缓存副本；
     ///  4. 生成后的 shader 由 Unity 同步导入，交给材质使用（材质本身仍是原材质的克隆，参数全保留）。
     /// </summary>
+    [InitializeOnLoad]
     internal static class LilToonTessShaderGenerator
     {
         public const string PackagePath = "Packages/com.vrc.sps-socket-tug";
@@ -33,9 +34,51 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
         private const string WrapperPrefix = "Hidden/SpsSocketTug/LilTess_";
         private const string PassPrefix = "Hidden/SpsSocketTug/LilTessPass_";
         private const string DeformIncludeName = "SpsTugLilToonDeform.hlsl";
+        private const string DeformPackageIncludePath = "Packages/com.vrc.sps-socket-tug/Shaders/Templates/LilToon/SpsTugLilToonDeform.hlsl";
 
         /// <summary>生成器逻辑版本：修改生成逻辑时递增，使旧缓存自动失效。</summary>
-        private const string GeneratorVersion = "v3";
+        private const string GeneratorVersion = "v5";
+
+        static LilToonTessShaderGenerator()
+        {
+            EditorApplication.delayCall += CleanupStaleLilToonCaches;
+        }
+
+        private static void CleanupStaleLilToonCaches()
+        {
+            try
+            {
+                var cacheAbs = ToProjectAbsolute(CacheRoot);
+                if (!Directory.Exists(cacheAbs)) return;
+
+                var deletedAny = false;
+                foreach (var subDir in Directory.GetDirectories(cacheAbs))
+                {
+                    var localDeform = Path.Combine(subDir, DeformIncludeName);
+                    if (!File.Exists(localDeform)) continue;
+
+                    var content = File.ReadAllText(localDeform);
+                    if (content.IndexOf("_ReleaseDepth", StringComparison.Ordinal) < 0)
+                    {
+                        var folderName = Path.GetFileName(subDir);
+                        var relAssetPath = CacheRoot + "/" + folderName;
+                        if (AssetDatabase.DeleteAsset(relAssetPath))
+                        {
+                            deletedAny = true;
+                        }
+                    }
+                }
+
+                if (deletedAny)
+                {
+                    Debug.Log("[SPS Socket Tug] 已自动清理旧版本 lilToon 细分着色器缓存（升级至 v1.1 兼容格式）。");
+                }
+            }
+            catch (Exception)
+            {
+                // 静默兜底，绝不干扰编辑器启动
+            }
+        }
 
         private static bool _availabilityChecked;
         private static bool _available;
@@ -207,8 +250,8 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
                 }
             }
 
-            // 2) 我们的形变辅助头文件（模板直接从包内复制，便于维护）
-            WriteUtf8(Path.Combine(dirFull, DeformIncludeName), ReadPackageTemplate("Shaders/Templates/LilToon/SpsTugLilToonDeform.hlsl"));
+            // 2) 直接引用包内 SpsTugLilToonDeform.hlsl，后续升级核心库时不再出现缓存副本字段不同步问题
+            //    （保留 DeformPackageIncludePath 在 PatchTessellationInclude 中注入）
 
             // 3) 复制 pass shader，重命名并保留相对 include（Includes/ 就在同目录）
             var passSourceName = ResolvePassShaderName(wrapperFile);
@@ -256,7 +299,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
             }
 
             text = ReplaceOnce(text, guard,
-                guard + "\n#include \"" + DeformIncludeName + "\" // SPS Socket Tug injected deform helper");
+                guard + "\n#include \"" + DeformPackageIncludePath + "\" // SPS Socket Tug injected deform helper");
 
             const string returnMarker = "    return vert(output);";
             var index = text.LastIndexOf(returnMarker, StringComparison.Ordinal);

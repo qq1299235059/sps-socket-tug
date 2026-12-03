@@ -87,6 +87,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathB
                 BlendShapeName = pullShape,
                 BlendShapePushInName = pushShape,
                 MaxPullDistance = geo.maxPullDistance,
+                ReleaseDepth = geo.GetEffectiveReleaseDepth(),
                 PullStartDepth = geo.pullStartDepth,
                 LatchEnterDepth = geo.latchEnterDepth,
                 SnapBackDuration = inst.Dynamics.snapBackDuration,

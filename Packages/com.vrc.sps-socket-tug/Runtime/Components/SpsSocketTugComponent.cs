@@ -51,9 +51,19 @@ namespace Vrc.SpsSocketTug
         [Range(-0.08f, 0.02f)]
         public float pullStartDepth = -0.015f;
 
-        [Tooltip("最大粘连拉出极限距离 / 崩开脱离阈值（Local 单位，正值代表离开洞口向外）。超过此距离立即脱钩回弹。")]
+        [Tooltip("皮肤最多可被拉出的最大拉伸长度（Local 单位）。当拔出到达下方「脱钩极限位置」时，变形恰好达到 100% 此长度。")]
         [Range(0.005f, 0.15f)]
         public float maxPullDistance = 0.045f;
+
+        [Tooltip("红色极限环位置 / 崩开脱钩回弹深度（Local 单位，0 为入口，正值向外、负值向内）。拔出超过此位置时变形达到满值并立即弹回。")]
+        [Range(-0.02f, 0.15f)]
+        public float snapReleaseDepth = 0.045f;
+
+        /// <summary>返回有效的脱钩弹回极限深度（确保严格大于起拉位置，防止零除或状态机死锁）。</summary>
+        public float GetEffectiveReleaseDepth()
+        {
+            return Mathf.Max(pullStartDepth + 0.004f, snapReleaseDepth);
+        }
 
         [Tooltip("漏斗纵切面非线性衰减幂次（越大越集中于洞口内圈呈深凹悬链线，越小越平缓带动大片皮肤）。")]
         [Range(0.4f, 4.0f)]

@@ -4,6 +4,7 @@
         [HideInInspector] _SocketLocalAxis("SPS Socket Axis", Vector) = (0, 0, 1, 0)
         [HideInInspector] _MaxPullDist("SPS Max Pull Dist", Float) = 0.045
         [HideInInspector] _StartPullDepth("SPS Start Pull Depth", Float) = -0.015
+        [HideInInspector] _ReleaseDepth("SPS Release Depth", Float) = 0.045
         [HideInInspector] _FalloffPower("SPS Falloff Power", Float) = 1.65
         [HideInInspector] _PinchStrength("SPS Pinch Strength", Float) = 0.0
         [HideInInspector] _VelPullFactor("SPS Vel Pull Factor", Float) = 0.015

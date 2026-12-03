@@ -104,6 +104,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathC
                 DriverBone = rig.Driver,
                 BoneAxisSign = 1f,
                 MaxPullDistance = geo.maxPullDistance,
+                ReleaseDepth = geo.GetEffectiveReleaseDepth(),
                 PullStartDepth = geo.pullStartDepth,
                 LatchEnterDepth = geo.latchEnterDepth,
                 SnapBackDuration = inst.Dynamics.snapBackDuration,

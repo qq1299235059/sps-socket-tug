@@ -29,6 +29,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private SpsTugSocketInfo _socket;
         private SpsTugMask _mask;
         private int _signature = int.MinValue;
+        private int _evalSignature = int.MinValue;
         private float _lastEvaluatedStretch = -1f;
 
         private sealed class PreviewExtraShape
@@ -163,7 +164,20 @@ namespace Vrc.SpsSocketTug.Editor.UI
         public void Invalidate()
         {
             _signature = int.MinValue;
+            _evalSignature = int.MinValue;
             _lastEvaluatedStretch = -1f;
+        }
+
+        /// <summary>仅重算形变顶点位置（零网格/蒙皮/形态键缓存重建），供滑杆连续拖动时 60fps 流畅更新。</summary>
+        public void ReevaluateDeformationOnly()
+        {
+            _evalSignature = int.MinValue;
+            _lastEvaluatedStretch = -1f;
+            if (_component == null || _socket == null || _worldPositions == null || _worldPositions.Length == 0) return;
+            var clampedStretch = Mathf.Clamp01(Stretch);
+            EvaluateDeformedPositions(clampedStretch);
+            _lastEvaluatedStretch = clampedStretch;
+            _evalSignature = ComputeEvalSignature();
         }
 
         private bool EnsureFresh()
@@ -183,19 +197,58 @@ namespace Vrc.SpsSocketTug.Editor.UI
             if (signature != _signature || _worldPositions == null)
             {
                 _signature = signature;
+                _evalSignature = int.MinValue;
                 Rebuild();
             }
 
             if (_worldPositions == null || _worldPositions.Length == 0) return false;
 
             var clampedStretch = Mathf.Clamp01(Stretch);
-            if (Mathf.Abs(clampedStretch - _lastEvaluatedStretch) > 0.001f)
+            var evalSig = ComputeEvalSignature();
+            if (evalSig != _evalSignature || Mathf.Abs(clampedStretch - _lastEvaluatedStretch) > 0.0005f)
             {
                 EvaluateDeformedPositions(clampedStretch);
                 _lastEvaluatedStretch = clampedStretch;
+                _evalSignature = evalSig;
             }
 
             return true;
+        }
+
+        private int ComputeEvalSignature()
+        {
+            unchecked
+            {
+                var hash = 23;
+                var geo = _component.geometry;
+                if (geo != null)
+                {
+                    hash = hash * 31 + geo.latchEnterDepth.GetHashCode();
+                    hash = hash * 31 + geo.pullStartDepth.GetHashCode();
+                    hash = hash * 31 + geo.maxPullDistance.GetHashCode();
+                    hash = hash * 31 + geo.snapReleaseDepth.GetHashCode();
+                    hash = hash * 31 + geo.falloffPower.GetHashCode();
+                    hash = hash * 31 + geo.rimPinchStrength.GetHashCode();
+                    hash = hash * 31 + geo.scaleByPlugRadius.GetHashCode();
+                    hash = hash * 31 + geo.referencePlugRadius.GetHashCode();
+                }
+
+                var bs = _component.blendShapes;
+                if (bs != null && bs.extraBlendShapes != null)
+                {
+                    for (var i = 0; i < bs.extraBlendShapes.Count; i++)
+                    {
+                        var e = bs.extraBlendShapes[i];
+                        if (e == null) continue;
+                        hash = hash * 31 + e.targetWeight.GetHashCode();
+                        hash = hash * 31 + (e.scaleWithPull ? 1 : 0);
+                        hash = hash * 31 + e.triggerPullDistance.GetHashCode();
+                        hash = hash * 31 + e.fullPullDistance.GetHashCode();
+                    }
+                }
+
+                return hash;
+            }
         }
 
         private int ComputeSignature()
@@ -214,17 +267,10 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 hash = hash * 31 + (_component.targetSpsSocket != null ? _component.targetSpsSocket.GetInstanceID() : 0);
                 hash = hash * 31 + (ShowSubdividedMesh ? 1 : 0);
 
+                // 仅哈希会影响拓扑 / 轴向解析 / 细分缓存的结构字段；拉扯幅度与形态键权重由快速求值路径处理
                 var geo = _component.geometry;
                 if (geo != null)
                 {
-                    hash = hash * 31 + geo.latchEnterDepth.GetHashCode();
-                    hash = hash * 31 + geo.pullStartDepth.GetHashCode();
-                    hash = hash * 31 + geo.maxPullDistance.GetHashCode();
-                    hash = hash * 31 + geo.falloffPower.GetHashCode();
-                    hash = hash * 31 + geo.rimPinchStrength.GetHashCode();
-                    hash = hash * 31 + geo.scaleByPlugRadius.GetHashCode();
-                    hash = hash * 31 + geo.referencePlugRadius.GetHashCode();
-                    hash = hash * 31 + geo.entryRadius.GetHashCode();
                     hash = hash * 31 + geo.autoDetectAxisPolarity.GetHashCode();
                     hash = hash * 31 + geo.invertOutwardAxis.GetHashCode();
                     hash = hash * 31 + geo.overrideSocketAxis.GetHashCode();
@@ -265,10 +311,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
                         if (e == null) continue;
                         hash = hash * 31 + (e.renderer != null ? e.renderer.GetInstanceID() : 0);
                         hash = hash * 31 + (e.blendShapeName != null ? e.blendShapeName.GetHashCode() : 0);
-                        hash = hash * 31 + e.targetWeight.GetHashCode();
-                        hash = hash * 31 + (e.scaleWithPull ? 1 : 0);
-                        hash = hash * 31 + e.triggerPullDistance.GetHashCode();
-                        hash = hash * 31 + e.fullPullDistance.GetHashCode();
                     }
                 }
 
@@ -960,8 +1002,9 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var geo = _component.geometry ?? new SpsTugGeometrySettings();
             var dyn = _component.dynamics ?? new SpsTugDynamicsSettings();
 
-            var depth = Mathf.Lerp(geo.pullStartDepth, geo.maxPullDistance, stretch01);
-            var totalPullSpan = Mathf.Max(0f, geo.maxPullDistance - geo.pullStartDepth);
+            var releaseDepth = geo.GetEffectiveReleaseDepth();
+            var depth = Mathf.Lerp(geo.pullStartDepth, releaseDepth, stretch01);
+            var totalPullSpan = Mathf.Max(1e-4f, releaseDepth - geo.pullStartDepth);
             var currentPullDist = Mathf.Max(0f, depth - geo.pullStartDepth);
 
             float[] extraWeights = null;
@@ -986,6 +1029,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 SignedVelocity = 0f,
                 MaxPullDist = geo.maxPullDistance,
                 StartPullDepth = geo.pullStartDepth,
+                ReleaseDepth = releaseDepth,
                 FalloffPower = geo.falloffPower,
                 PinchStrength = geo.rimPinchStrength,
                 VelPullFactor = dyn.velocityPullBoost,
@@ -1072,7 +1116,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 var entry = bs.extraBlendShapes[i];
                 if (entry == null || string.IsNullOrEmpty(entry.blendShapeName)) continue;
                 if (entry.renderer != null && entry.renderer != mainSmr) continue;
-                if (entry.targetWeight <= 0.01f) continue;
 
                 var shapeIdx = mesh.GetBlendShapeIndex(entry.blendShapeName);
                 if (shapeIdx < 0) continue;
@@ -1293,7 +1336,8 @@ namespace Vrc.SpsSocketTug.Editor.UI
         {
             var geo = _component.geometry ?? new SpsTugGeometrySettings();
             var bs = _component.blendShapes;
-            var rim = _entryRadiusWorld * _worldScale;
+            var rim = Mathf.Max(0.001f, geo.entryRadius) * _worldScale;
+            var releaseDepth = geo.GetEffectiveReleaseDepth();
 
             Handles.color = new Color(0.24f, 0.82f, 1f, 0.14f);
             Handles.DrawSolidDisc(_worldOrigin, _worldAxis, rim);
@@ -1302,8 +1346,8 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             var pLatch = _worldOrigin + _worldAxis * (geo.latchEnterDepth * _worldScale);
             var pStart = _worldOrigin + _worldAxis * (geo.pullStartDepth * _worldScale);
-            var pMax = _worldOrigin + _worldAxis * (geo.maxPullDistance * _worldScale);
-            var pCurrent = _worldOrigin + _worldAxis * (Mathf.Lerp(geo.pullStartDepth, geo.maxPullDistance, Mathf.Clamp01(Stretch)) * _worldScale);
+            var pMax = _worldOrigin + _worldAxis * (releaseDepth * _worldScale);
+            var pCurrent = _worldOrigin + _worldAxis * (Mathf.Lerp(geo.pullStartDepth, releaseDepth, Mathf.Clamp01(Stretch)) * _worldScale);
 
             Handles.color = new Color(0.35f, 0.75f, 1f, 0.65f);
             Handles.DrawDottedLine(pLatch, pStart, 3f);
@@ -1334,15 +1378,19 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 if (side.sqrMagnitude < 1e-4f) side = Vector3.Cross(_worldAxis, Vector3.right);
                 side = side.normalized * (rim + 0.006f);
 
-                Handles.Label(pLatch + side, $"锁存 {geo.latchEnterDepth * 1000f:F0}mm", tickStyle);
-                Handles.Label(pMax + side, $"极限 +{geo.maxPullDistance * 1000f:F0}mm", tickStyle);
+                var latchLbl = SpsTugL10n.T("锁存", "ラッチ", "Latch", "래치");
+                var limitLbl = SpsTugL10n.T("极限", "限界", "Limit", "한계");
+                var wrapLbl = SpsTugL10n.T("预包裹", "プリ開", "Pre-Open", "사전개방");
+
+                Handles.Label(pLatch + side, $"{latchLbl} {geo.latchEnterDepth * 1000f:F0}mm", tickStyle);
+                Handles.Label(pMax + side, $"{limitLbl} {releaseDepth * 1000f:+0;-0;0}mm", tickStyle);
 
                 if (bs != null && bs.enablePreTugBlendShape && !string.IsNullOrEmpty(bs.preTugBlendShapeName))
                 {
                     var pWrap = _worldOrigin + _worldAxis * (bs.preTugLeadDepth * _worldScale);
                     Handles.color = new Color(0.78f, 0.48f, 1f, 0.95f);
                     Handles.DrawWireDisc(pWrap, _worldAxis, arrowSize * 0.75f);
-                    Handles.Label(pWrap - side, $"预包裹 {bs.preTugLeadDepth * 1000f:F0}mm", tickStyle);
+                    Handles.Label(pWrap - side, $"{wrapLbl} {bs.preTugLeadDepth * 1000f:F0}mm", tickStyle);
                 }
             }
         }
