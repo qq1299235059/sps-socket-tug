@@ -1335,7 +1335,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private void DrawAxisMarkers()
         {
             var geo = _component.geometry ?? new SpsTugGeometrySettings();
-            var bs = _component.blendShapes;
             var rim = Mathf.Max(0.001f, geo.entryRadius) * _worldScale;
             var releaseDepth = geo.GetEffectiveReleaseDepth();
 
@@ -1380,18 +1379,9 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
                 var latchLbl = SpsTugL10n.T("锁存", "ラッチ", "Latch", "래치");
                 var limitLbl = SpsTugL10n.T("极限", "限界", "Limit", "한계");
-                var wrapLbl = SpsTugL10n.T("预包裹", "プリ開", "Pre-Open", "사전개방");
 
                 Handles.Label(pLatch + side, $"{latchLbl} {geo.latchEnterDepth * 1000f:F0}mm", tickStyle);
                 Handles.Label(pMax + side, $"{limitLbl} {releaseDepth * 1000f:+0;-0;0}mm", tickStyle);
-
-                if (bs != null && bs.enablePreTugBlendShape && !string.IsNullOrEmpty(bs.preTugBlendShapeName))
-                {
-                    var pWrap = _worldOrigin + _worldAxis * (bs.preTugLeadDepth * _worldScale);
-                    Handles.color = new Color(0.78f, 0.48f, 1f, 0.95f);
-                    Handles.DrawWireDisc(pWrap, _worldAxis, arrowSize * 0.75f);
-                    Handles.Label(pWrap - side, $"{wrapLbl} {bs.preTugLeadDepth * 1000f:F0}mm", tickStyle);
-                }
             }
         }
 

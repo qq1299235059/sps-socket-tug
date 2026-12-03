@@ -117,11 +117,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private VisualElement _systemToggleBody;
         private TextField _tfMenuFolder, _tfToggleParam, _tfWrapParam;
         private ObjectField _ofMenuInstallTarget;
-        private Toggle _tgWrapWheel, _tgPlugFitScale, _tgPreTug;
-        private VisualElement _wrapWheelBody, _plugFitScaleBody, _shapeOptionsBody, _preTugAutoBody, _preTugFixedWeightRow, _wheelMaxWeightRow;
+        private Toggle _tgWrapWheel;
+        private VisualElement _wrapWheelBody;
         private Button _preTugPickerBtn;
-        private Slider _slWheelDefault, _slPlugFitMinScale, _slWrapWheelMax, _slPreTugWeight, _slPreTugLead, _slPreTugDur;
-        private Label _lbWheelDefault, _lbPlugFitMinScale, _lbWrapWheelMax, _lbPreTugWeight, _lbPreTugLead, _lbPreTugDur;
+        private Slider _slWheelDefault, _slWrapWheelMax;
+        private Label _lbWheelDefault, _lbWrapWheelMax;
 
         // Tab 3: 变形模式
         private readonly VisualElement[] _modeCards = new VisualElement[4];
@@ -690,7 +690,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var legend1 = new VisualElement();
             legend1.AddToClassList("sps-legend-row");
             legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(0.26f, 0.82f, 1f), T("激活", "ラッチ", "Latch", "활성화")));
-            legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(0.75f, 0.48f, 1f), T("预张开", "プリ開", "Pre-Open", "사전 개방")));
             legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(1f, 0.78f, 0.24f), T("起拉", "開始", "Pull Start", "시작")));
             legend1.Add(SpsTugUIBind.CreateLegendDot(new Color(1f, 0.94f, 0.45f), T("当前预览", "現在位置", "Preview", "현재 미리보기")));
 
@@ -943,46 +942,21 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             page.Add(sysCard);
 
-            // ---- 卡片 2：Plug 粗细适配轮盘 ----
-            var wheelCard = CreateCard(T("Plug 粗细适配轮盘", "Plug 太さ調整ラジアル", "Plug Radius Fit Radial", "Plug 굵기 맞춤 래디얼"));
+            // ---- 卡片 2：半径调节轮盘（纯单形态键绑定） ----
+            var wheelCard = CreateCard(T("半径调节轮盘", "半径調整ラジアル", "Radius BlendShape Radial", "반경 조절 래디얼"));
 
             _tgWrapWheel = CreateBoundToggle(
-                T("启用 Plug 粗细适配轮盘", "Plug 太さ調整ラジアルを有効化", "Enable Plug Radius Fit Radial", "Plug 굵기 맞춤 래디얼 활성화"),
-                T("生成 0~100% 游戏内轮盘，实时适配不同粗细的 Plug（调整口径形态键并同步缩放拉扯幅度）", "0〜100% のラジアルメニューを生成し、ゲーム内で Plug の太さに合わせてリアルタイム調整します", "Adds a 0–100% radial menu to adapt orifice BlendShape and stretch scale to any plug radius", "0~100% 게임 내 래디얼 메뉴를 생성하여 Plug 굵기에 맞게 실시간 조절합니다"),
+                T("启用半径调节轮盘", "半径調整ラジアルを有効化", "Enable Radius BlendShape Radial", "반경 조절 래디얼 활성화"),
+                T("生成 0~100% 游戏内轮盘，单纯把选中的单个形态键绑定到轮盘（0% = 0 权重，100% = 满格权重），不干涉任何拉扯逻辑", "0〜100% のゲーム内ラジアルメニューを生成し、選択した単一シェイプキーのみを直接操作します（引っ張り動作には影響しません）", "Adds a 0–100% radial menu bound purely to one BlendShape (0% = 0, 100% = Max Weight); does not alter pull logic", "0~100% 인게임 래디얼 메뉴를 생성해 선택한 블렌드셰이프 하나만 직접 제어합니다 (당김 로직에 간섭하지 않음)"),
                 "blendShapes.enableWrapWheel");
             wheelCard.Add(_tgWrapWheel);
 
             _wrapWheelBody = new VisualElement();
             _wrapWheelBody.style.marginTop = 6;
 
-            _wrapWheelBody.Add(CreateBoundFloatSlider(
-                T("轮盘默认刻度", "デフォルト目盛り", "Default Radial Value", "래디얼 기본값"),
-                T("进入世界时的默认粗细档位（0% 最细 · 50% 标准 · 100% 最粗）", "入室時の初期値（0% 最細 · 50% 標準 · 100% 最太）", "Initial radial value when loading in (0% thin · 50% standard · 100% thick)", "입장 시 기본 굵기 단계 (0% 가장 가늘게 · 50% 표준 · 100% 가장 굵게)"),
-                "blendShapes.wrapWheelDefaultValue", 0f, 1f, v => $"{v * 100f:F0}%", out _slWheelDefault, out _lbWheelDefault));
-
-            _tgPlugFitScale = CreateBoundToggle(
-                T("同步按粗细缩放拉扯幅度", "太さに応じて引っ張り幅も連動スケーリング", "Scale Pull Strength with Radial", "굵기에 따라 당김 강도도 함께 조절"),
-                T("轮盘调细时减小拉扯幅度/Shader 半径，调粗时加大拉扯幅度", "細くすると伸び幅/Shader半径を抑え、太くすると最大幅まで伸ばします", "Reduces stretch/shader radius at lower radial values and maximizes at 100%", "래디얼을 낮추면 당김 폭/셰이더 반경이 줄고 높이면 커집니다"),
-                "blendShapes.plugFitScalePull");
-            _wrapWheelBody.Add(_tgPlugFitScale);
-
-            _plugFitScaleBody = new VisualElement();
-            _plugFitScaleBody.style.marginTop = 4;
-            _plugFitScaleBody.Add(CreateBoundFloatSlider(
-                T("最细时保留幅度", "0% 時の最小引き比率", "Min Pull Scale (at 0%)", "최소 굵기 유지 비율"),
-                T("轮盘调到 0% 时保留的最小拉扯幅度（100% 时为完整幅度）", "ラジアル 0% 時に維持する最小の伸び比率（100% でフル）", "Minimum pull scale kept when radial is at 0% (100% = full stretch)", "래디얼 0%일 때 유지되는 최소 당김 비율 (100%일 때 최대)"),
-                "blendShapes.plugFitMinPullScale", 0.1f, 1.0f, v => $"{v * 100f:F0}%", out _slPlugFitMinScale, out _lbPlugFitMinScale));
-            _wrapWheelBody.Add(_plugFitScaleBody);
-
-            wheelCard.Add(_wrapWheelBody);
-
-            var divShape = new VisualElement();
-            divShape.AddToClassList("sps-divider");
-            wheelCard.Add(divShape);
-
-            wheelCard.Add(CreateSlotHeader(
-                T("口径适配形态键（可选）", "口径調整シェイプキー（任意）", "Orifice Fit BlendShape (Optional)", "구경 맞춤 블렌드셰이프 (선택)"),
-                T("如张嘴 / 扩张", "開口・拡張など", "e.g. Open / Dilate", "예: 입 벌림 / 확장")));
+            _wrapWheelBody.Add(CreateSlotHeader(
+                T("绑定形态键", "バインドするシェイプキー", "Bound BlendShape", "바인딩할 블렌드셰이프"),
+                T("控制张开半径", "開口・半径調整用", "Radius / Opening", "반경 · 개방 제어")));
 
             var pickRow = new VisualElement();
             pickRow.AddToClassList("sps-row");
@@ -996,48 +970,33 @@ namespace Vrc.SpsSocketTug.Editor.UI
             var clearShapeBtn = new Button(() => ApplyStringToAll("blendShapes.preTugBlendShapeName", string.Empty))
             {
                 text = "×",
-                tooltip = T("清除口径适配形态键", "選択をクリア", "Clear BlendShape", "선택 해제")
+                tooltip = T("清除绑定的形态键", "選択をクリア", "Clear BlendShape", "선택 해제")
             };
             clearShapeBtn.AddToClassList("sps-btn-danger");
 
             pickRow.Add(_preTugPickerBtn);
             pickRow.Add(clearShapeBtn);
-            wheelCard.Add(pickRow);
+            _wrapWheelBody.Add(pickRow);
 
-            _shapeOptionsBody = new VisualElement();
+            _wrapWheelBody.Add(CreateBoundFloatSlider(
+                T("轮盘默认刻度", "デフォルト目盛り", "Default Radial Value", "래디얼 기본값"),
+                T("进入世界时轮盘的默认刻度（0% ~ 100%）", "入室時の初期目盛り（0%〜100%）", "Initial radial value when loading into a world (0–100%)", "월드 입장 시 기본 래디얼 값 (0~100%)"),
+                "blendShapes.wrapWheelDefaultValue", 0f, 1f, v => $"{v * 100f:F0}%", out _slWheelDefault, out _lbWheelDefault));
 
-            _wheelMaxWeightRow = CreateBoundFloatSlider(
-                T("轮盘满格形态键权重", "ラジアル最大時の重み", "Max Weight at 100%", "래디얼 100% 시 최대 가중치"),
-                T("轮盘调到 100%（最粗）时该形态键达到的最大权重", "ラジアルを100%にした時のシェイプキー最大値", "BlendShape weight reached when radial is set to 100%", "래디얼이 100%일 때 도달하는 블렌드셰이프 최대 가중치"),
-                "blendShapes.wrapWheelMaxWeight", 0f, 100f, v => $"{v:F0}%", out _slWrapWheelMax, out _lbWrapWheelMax);
-            _shapeOptionsBody.Add(_wheelMaxWeightRow);
+            _wrapWheelBody.Add(CreateBoundFloatSlider(
+                T("满格最大权重", "最大ウェイト (100%時)", "Max Weight (at 100%)", "최대 가중치 (100% 시)"),
+                T("轮盘转到 100% 时该形态键达到的最大权重", "ラジアルを 100% にした時のシェイプキー最大値", "BlendShape weight reached when radial is turned to 100%", "래디얼을 100%로 돌렸을 때 도달하는 블렌드셰이프 최대 가중치"),
+                "blendShapes.wrapWheelMaxWeight", 0f, 100f, v => $"{v:F0}%", out _slWrapWheelMax, out _lbWrapWheelMax));
 
-            _tgPreTug = CreateBoundToggle(
-                T("仅在插入/拔出时自动张开", "挿入・引き抜き時のみ自動展開", "Auto-Open Only During Interaction", "삽입/당김 중에만 자동 개방"),
-                T("关闭：转动轮盘立刻实时预览口径大小；开启：平时保持归零，仅插入拔出时按轮盘刻度张开", "OFF：ラジアルで常時調整 ／ ON：普段は0で挿入〜引き抜き時のみ開く", "OFF: radial always controls opening; ON: stays 0 at rest and opens only when plugged", "끔: 래디얼로 상시 조절 / 켬: 평소 0 유지 후 삽입·당김 시에만 열림"),
-                "blendShapes.enablePreTugBlendShape");
-            _shapeOptionsBody.Add(_tgPreTug);
+            var wheelHint = new Label(T(
+                "纯形态键轮盘：游戏内 0~100% 直接驱动上方选中的单个形态键，不影响拉扯与物理逻辑。",
+                "単体シェイプキー連動：ゲーム内の 0〜100% で選択したシェイプキーのみを直接操作します。",
+                "Pure BlendShape radial: 0–100% directly drives the selected BlendShape without affecting pull behavior.",
+                "순수 블렌드셰이프 래디얼: 인게임 0~100%로 선택한 블렌드셰이프 하나만 직접 제어합니다."));
+            wheelHint.AddToClassList("sps-hint-badge");
+            _wrapWheelBody.Add(wheelHint);
 
-            _preTugAutoBody = new VisualElement();
-            _preTugAutoBody.style.marginTop = 4;
-
-            _preTugFixedWeightRow = CreateBoundFloatSlider(
-                T("自动张开权重", "自動展開ウェイト", "Auto-Open Weight", "자동 개방 가중치"),
-                T("未启用轮盘时，触发自动张开的目标权重", "ラジアル無効時の目標シェイプキー重み", "Target BlendShape weight when radial is disabled", "래디얼 미사용 시 자동 개방 목표 가중치"),
-                "blendShapes.preTugTargetWeight", 0f, 100f, v => $"{v:F0}%", out _slPreTugWeight, out _lbPreTugWeight);
-            _preTugAutoBody.Add(_preTugFixedWeightRow);
-
-            _preTugAutoBody.Add(CreateBoundFloatSlider(
-                T("提前触发位置", "事前展開トリガー深度", "Pre-Open Depth", "사전 개방 깊이"),
-                T("略早于起拉位置（默认 -20mm），实现先张开再拉扯", "開始位置より少し手前（既定 -20mm）に設定すると先に開きます", "Slightly deeper than Pull Start (-20mm default) to open before pulling", "시작 위치보다 약간 안쪽 (기본 -20mm)에서 먼저 열립니다"),
-                "blendShapes.preTugLeadDepth", -0.08f, 0.02f, SpsTugL10n.FormatSignedMm, out _slPreTugLead, out _lbPreTugLead));
-            _preTugAutoBody.Add(CreateBoundFloatSlider(
-                T("过渡耗时", "展開トランジション", "Blend Duration", "전환 시간"),
-                T("从 0 推到目标权重的时间（0 秒表示瞬切）", "0 から目標値までの遷移時間（0 秒で即時）", "Transition time from 0 to target weight (0 s = instant)", "0에서 목표 가중치까지 전환되는 시간 (0초 = 즉시)"),
-                "blendShapes.preTugBlendDuration", 0f, 0.5f, SpsTugL10n.FormatSeconds, out _slPreTugDur, out _lbPreTugDur));
-
-            _shapeOptionsBody.Add(_preTugAutoBody);
-            wheelCard.Add(_shapeOptionsBody);
+            wheelCard.Add(_wrapWheelBody);
 
             page.Add(wheelCard);
 
@@ -1301,23 +1260,9 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
                 _tgWrapWheel.SetValueWithoutNotify(bs.enableWrapWheel);
                 _wrapWheelBody.EnableInClassList("sps-hidden", !bs.enableWrapWheel);
-                SetSlider(_slWheelDefault, _lbWheelDefault, bs.wrapWheelDefaultValue, v => $"{v * 100f:F0}%");
-                _tgPlugFitScale.SetValueWithoutNotify(bs.plugFitScalePull);
-                _plugFitScaleBody.EnableInClassList("sps-hidden", !bs.plugFitScalePull);
-                SetSlider(_slPlugFitMinScale, _lbPlugFitMinScale, bs.plugFitMinPullScale, v => $"{v * 100f:F0}%");
-
-                var hasShape = !string.IsNullOrEmpty(bs.preTugBlendShapeName);
                 UpdateBlendShapePickerButton(_preTugPickerBtn, comp.targetMesh, bs.preTugBlendShapeName);
-                _shapeOptionsBody.EnableInClassList("sps-hidden", !hasShape);
-                _wheelMaxWeightRow.EnableInClassList("sps-hidden", !bs.enableWrapWheel);
+                SetSlider(_slWheelDefault, _lbWheelDefault, bs.wrapWheelDefaultValue, v => $"{v * 100f:F0}%");
                 SetSlider(_slWrapWheelMax, _lbWrapWheelMax, bs.wrapWheelMaxWeight, v => $"{v:F0}%");
-
-                _tgPreTug.SetValueWithoutNotify(bs.enablePreTugBlendShape);
-                _preTugAutoBody.EnableInClassList("sps-hidden", !bs.enablePreTugBlendShape);
-                _preTugFixedWeightRow.EnableInClassList("sps-hidden", bs.enableWrapWheel);
-                SetSlider(_slPreTugWeight, _lbPreTugWeight, bs.preTugTargetWeight, v => $"{v:F0}%");
-                SetSlider(_slPreTugLead, _lbPreTugLead, bs.preTugLeadDepth, SpsTugL10n.FormatSignedMm);
-                SetSlider(_slPreTugDur, _lbPreTugDur, bs.preTugBlendDuration, SpsTugL10n.FormatSeconds);
 
                 SyncOrRebuildExtraBlendShapeList(comp);
 
@@ -1899,15 +1844,13 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             var geo = comp.geometry ?? new SpsTugGeometrySettings();
             var dyn = comp.dynamics ?? new SpsTugDynamicsSettings();
-            var bs = comp.blendShapes;
-            var wrapOn = bs != null && bs.enablePreTugBlendShape && !string.IsNullOrEmpty(bs.preTugBlendShapeName);
 
             _lifecycleDiagram?.UpdateValues(
                 geo.latchEnterDepth,
                 geo.pullStartDepth,
                 geo.GetEffectiveReleaseDepth(),
-                wrapOn,
-                bs != null ? bs.preTugLeadDepth : -0.02f,
+                false,
+                -0.02f,
                 _previewStretch);
 
             _curvesDiagram?.UpdateValues(

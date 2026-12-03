@@ -104,23 +104,18 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         }
 
         // ------------------------------------------------------------------
-        // Plug 粗细适配 / 口径形态键层（标准 Override 层，彻底修复 Additive 对形态键无效的问题）
+        // 纯单形态键轮盘层（标准 Override 层：0~100% 直接驱动选中的单个形态键，不干涉任何拉扯逻辑）
         // ------------------------------------------------------------------
         private static void BuildPlugFitLayer(AnimatorController controller, SpsTugInstance inst)
         {
             var bs = inst.BlendShapeSettings;
-            if (bs == null || string.IsNullOrEmpty(bs.preTugBlendShapeName)) return;
-
-            var useWheel = TryGetPlugFitWheelParam(controller, inst, out var wheelParam);
-            var useAutoOpen = bs.enablePreTugBlendShape;
-            if (!useWheel && !useAutoOpen) return;
+            if (bs == null || !bs.enableWrapWheel || string.IsNullOrEmpty(bs.preTugBlendShapeName)) return;
+            if (!TryGetPlugFitWheelParam(controller, inst, out var wheelParam)) return;
 
             var renderer = ResolvePreTugRenderer(inst, bs);
             if (renderer == null) return;
 
-            var hasToggle = TryGetSystemToggleParam(controller, inst, out var toggleParam);
             var path = AnimationUtility.CalculateTransformPath(renderer.transform, inst.AvatarRoot.transform);
-            var binding = inst.Binding;
 
             var sm = new AnimatorStateMachine { name = "Tug/PlugFit StateMachine" };
             var layer = new AnimatorControllerLayer
@@ -132,119 +127,26 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             };
             controller.AddLayer(layer);
 
-            var idleClip = NewClip("Tug_PlugFit_0", 1f / 60f);
-            SetBlendShapeWeight(idleClip, path, bs.preTugBlendShapeName, 0f, 1f / 60f);
+            var clipLow = NewClip("Tug_PlugFit_Min", 1f / 60f);
+            var clipHigh = NewClip("Tug_PlugFit_Max", 1f / 60f);
+            SetBlendShapeWeight(clipLow, path, bs.preTugBlendShapeName, 0f, 1f / 60f);
+            SetBlendShapeWeight(clipHigh, path, bs.preTugBlendShapeName,
+                Mathf.Clamp(bs.wrapWheelMaxWeight, 0f, 100f), 1f / 60f);
 
-            Motion BuildOpenMotion()
+            var tree = new BlendTree
             {
-                if (useWheel)
-                {
-                    var clipLow = NewClip("Tug_PlugFit_Min", 1f / 60f);
-                    var clipHigh = NewClip("Tug_PlugFit_Max", 1f / 60f);
-                    SetBlendShapeWeight(clipLow, path, bs.preTugBlendShapeName, 0f, 1f / 60f);
-                    SetBlendShapeWeight(clipHigh, path, bs.preTugBlendShapeName,
-                        Mathf.Clamp(bs.wrapWheelMaxWeight, 0f, 100f), 1f / 60f);
+                name = "Tug_PlugFitTree",
+                blendType = BlendTreeType.Simple1D,
+                blendParameter = wheelParam,
+                useAutomaticThresholds = false
+            };
+            tree.AddChild(clipLow, 0f);
+            tree.AddChild(clipHigh, 1f);
 
-                    var tree = new BlendTree
-                    {
-                        name = "Tug_PlugFitTree",
-                        blendType = BlendTreeType.Simple1D,
-                        blendParameter = wheelParam,
-                        useAutomaticThresholds = false
-                    };
-                    tree.AddChild(clipLow, 0f);
-                    tree.AddChild(clipHigh, 1f);
-                    return tree;
-                }
-
-                var fixedClip = NewClip("Tug_PlugFit_Fixed", 1f / 60f);
-                SetBlendShapeWeight(fixedClip, path, bs.preTugBlendShapeName,
-                    Mathf.Clamp(bs.preTugTargetWeight, 0f, 100f), 1f / 60f);
-                return fixedClip;
-            }
-
-            if (!useAutoOpen)
-            {
-                // 纯手动实时轮盘模式：游戏内/Gesture Manager 转动轮盘立即实时调整口径形态键
-                var activeState = sm.AddState("WheelActive", new Vector3(240, 120, 0));
-                activeState.motion = BuildOpenMotion();
-                activeState.writeDefaultValues = true;
-                sm.defaultState = activeState;
-
-                if (hasToggle)
-                {
-                    var offState = sm.AddState("Disabled", new Vector3(240, 220, 0));
-                    offState.motion = idleClip;
-                    offState.writeDefaultValues = true;
-
-                    var toOff = activeState.AddTransition(offState);
-                    toOff.hasExitTime = false;
-                    toOff.duration = 0.05f;
-                    toOff.AddCondition(AnimatorConditionMode.IfNot, 0f, toggleParam);
-
-                    var toOn = offState.AddTransition(activeState);
-                    toOn.hasExitTime = false;
-                    toOn.duration = 0.05f;
-                    toOn.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
-                }
-
-                return;
-            }
-
-            // 插入/拔出自动张开模式（若同时开启轮盘，则张开幅度由轮盘实时决定，平时归零）
-            var idleState = sm.AddState("Idle", new Vector3(220, 40, 0));
-            idleState.motion = idleClip;
-            idleState.writeDefaultValues = true;
-
-            var latchedState = sm.AddState("Latched", new Vector3(220, 130, 0));
-            latchedState.motion = idleClip;
-            latchedState.writeDefaultValues = true;
-
-            var openState = sm.AddState("Open", new Vector3(440, 130, 0));
-            openState.motion = BuildOpenMotion();
-            openState.writeDefaultValues = true;
-
-            sm.defaultState = idleState;
-
-            var enter = idleState.AddTransition(latchedState);
-            enter.hasExitTime = false;
-            enter.duration = 0.04f;
-            enter.AddCondition(AnimatorConditionMode.Less, binding.LatchEnterDepth, SpsTugConstants.ParamDepth);
-            if (hasToggle) enter.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
-
-            var toOpen = latchedState.AddTransition(openState);
-            toOpen.hasExitTime = false;
-            toOpen.duration = Mathf.Clamp(bs.preTugBlendDuration, 0f, 0.5f);
-            toOpen.AddCondition(AnimatorConditionMode.Greater, bs.preTugLeadDepth, SpsTugConstants.ParamDepth);
-
-            var backToLatched = openState.AddTransition(latchedState);
-            backToLatched.hasExitTime = false;
-            backToLatched.duration = Mathf.Clamp(bs.preTugBlendDuration, 0f, 0.5f);
-            backToLatched.AddCondition(AnimatorConditionMode.Less, bs.preTugLeadDepth, SpsTugConstants.ParamDepth);
-
-            var releaseDepth = binding.EffectiveReleaseDepth;
-            var release = openState.AddTransition(idleState);
-            release.hasExitTime = false;
-            release.duration = Mathf.Max(0.04f, binding.SnapBackDuration * 0.5f);
-            release.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
-
-            var unlatch = latchedState.AddTransition(idleState);
-            unlatch.hasExitTime = false;
-            unlatch.duration = 0.08f;
-            unlatch.AddCondition(AnimatorConditionMode.Greater, Mathf.Max(releaseDepth + 0.15f, releaseDepth * 4f), SpsTugConstants.ParamDepth);
-
-            if (hasToggle)
-            {
-                var offFromLatched = latchedState.AddTransition(idleState);
-                offFromLatched.hasExitTime = false;
-                offFromLatched.duration = 0.04f;
-                offFromLatched.AddCondition(AnimatorConditionMode.IfNot, 0f, toggleParam);
-
-                var offFromOpen = openState.AddTransition(idleState);
-                offFromOpen.hasExitTime = false;
-                offFromOpen.duration = 0.04f;
-                offFromOpen.AddCondition(AnimatorConditionMode.IfNot, 0f, toggleParam);
-            }
+            var activeState = sm.AddState("WheelActive", new Vector3(240, 120, 0));
+            activeState.motion = tree;
+            activeState.writeDefaultValues = true;
+            sm.defaultState = activeState;
         }
 
         private static Renderer ResolvePreTugRenderer(SpsTugInstance inst, Vrc.SpsSocketTug.SpsTugBlendShapeSettings bs)
@@ -511,18 +413,18 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             snap.duration = binding.Kind == SpsTugTargetKind.BoneTransform ? 0f : 0.02f;
             snap.AddCondition(AnimatorConditionMode.Greater, releaseDepth, SpsTugConstants.ParamDepth);
 
-            // Latched <-> Wrap：恒定权重修正形态键的触发状态
+            // Latched <-> Wrap：恒定权重修正形态键的触发状态（在到达起拉位置时平滑开启）
             if (wrapState != null)
             {
                 var toWrap = latchedState.AddTransition(wrapState);
                 toWrap.hasExitTime = false;
-                toWrap.duration = Mathf.Clamp(blendSettings.preTugBlendDuration, 0f, 0.5f);
-                toWrap.AddCondition(AnimatorConditionMode.Greater, blendSettings.preTugLeadDepth, SpsTugConstants.ParamDepth);
+                toWrap.duration = 0.06f;
+                toWrap.AddCondition(AnimatorConditionMode.Greater, binding.PullStartDepth, SpsTugConstants.ParamDepth);
 
                 var backToLatched = wrapState.AddTransition(latchedState);
                 backToLatched.hasExitTime = false;
-                backToLatched.duration = Mathf.Clamp(blendSettings.preTugBlendDuration, 0f, 0.5f);
-                backToLatched.AddCondition(AnimatorConditionMode.Less, blendSettings.preTugLeadDepth, SpsTugConstants.ParamDepth);
+                backToLatched.duration = 0.06f;
+                backToLatched.AddCondition(AnimatorConditionMode.Less, binding.PullStartDepth, SpsTugConstants.ParamDepth);
 
                 var wrapToSnap = wrapState.AddTransition(snapState);
                 wrapToSnap.hasExitTime = false;
@@ -573,14 +475,10 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         }
 
         // ------------------------------------------------------------------
-        // Layer 1: 半径 / 速度透传（仅路径 A 材质属性）
+        // Layer 1: 半径 / 速度透传（仅路径 A 材质属性，始终读取真实 SPS 参数）
         // ------------------------------------------------------------------
         private static void BuildDynamicLayer(AnimatorController controller, SpsTugInstance inst, SpsTugAnimBinding binding)
         {
-            var bs = inst.BlendShapeSettings;
-            string wheelParam = null;
-            var useManualRadiusWheel = bs != null && bs.plugFitScalePull && TryGetPlugFitWheelParam(controller, inst, out wheelParam);
-
             var sm = new AnimatorStateMachine { name = "Tug/Dynamic StateMachine" };
             var layer = new AnimatorControllerLayer
             {
@@ -591,40 +489,25 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             };
             controller.AddLayer(layer);
 
-            // 2D Cartesian 双线性混合：同时精确透传 (Plug Radius 或手动粗细轮盘, Signed Velocity)
+            // 2D Cartesian 双线性混合：精确透传 (SPS Plug Radius, Signed Velocity)
             var tree = new BlendTree
             {
                 name = "Tug_DynamicTree",
                 blendType = BlendTreeType.FreeformCartesian2D,
-                blendParameter = useManualRadiusWheel ? wheelParam : SpsTugConstants.ParamPlugRadius,
+                blendParameter = SpsTugConstants.ParamPlugRadius,
                 blendParameterY = SpsTugConstants.ParamVelocity,
                 useAutomaticThresholds = false
             };
 
             const float velMin = -0.6f;
             const float velMax = 0.6f;
+            const float radiusMin = 0.002f;
+            const float radiusMax = 0.08f;
 
-            if (useManualRadiusWheel)
-            {
-                var refR = Mathf.Max(0.008f, inst.Geometry != null ? inst.Geometry.referencePlugRadius : 0.020f);
-                var minR = Mathf.Max(0.003f, refR * Mathf.Clamp(bs.plugFitMinPullScale, 0.1f, 1.0f));
-                var maxR = Mathf.Max(minR + 0.005f, refR * 1.6f);
-
-                AddDynamicCorner(tree, binding, 0f, minR, velMin, 1f / 120f);
-                AddDynamicCorner(tree, binding, 1f, maxR, velMin, 1f / 120f);
-                AddDynamicCorner(tree, binding, 0f, minR, velMax, 1f / 120f);
-                AddDynamicCorner(tree, binding, 1f, maxR, velMax, 1f / 120f);
-            }
-            else
-            {
-                const float radiusMin = 0.002f;
-                const float radiusMax = 0.08f;
-
-                AddDynamicCorner(tree, binding, radiusMin, radiusMin, velMin, 1f / 120f);
-                AddDynamicCorner(tree, binding, radiusMax, radiusMax, velMin, 1f / 120f);
-                AddDynamicCorner(tree, binding, radiusMin, radiusMin, velMax, 1f / 120f);
-                AddDynamicCorner(tree, binding, radiusMax, radiusMax, velMax, 1f / 120f);
-            }
+            AddDynamicCorner(tree, binding, radiusMin, radiusMin, velMin, 1f / 120f);
+            AddDynamicCorner(tree, binding, radiusMax, radiusMax, velMin, 1f / 120f);
+            AddDynamicCorner(tree, binding, radiusMin, radiusMin, velMax, 1f / 120f);
+            AddDynamicCorner(tree, binding, radiusMax, radiusMax, velMax, 1f / 120f);
 
             var state = sm.AddState("Tracking", new Vector3(240, 120, 0));
             state.motion = tree;
@@ -771,17 +654,12 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         private static Motion BuildLatchedMotion(AnimatorController controller, SpsTugAnimBinding binding, SpsTugInstance inst, float blendFactor)
         {
             var bs = inst.BlendShapeSettings;
-            string wheelParam = null;
-            var use2DPlugFit = bs != null && bs.plugFitScalePull &&
-                               (binding.Kind == SpsTugTargetKind.BlendShape || binding.Kind == SpsTugTargetKind.BoneTransform) &&
-                               TryGetPlugFitWheelParam(controller, inst, out wheelParam);
 
             var tree = new BlendTree
             {
                 name = "Tug_LatchedTree",
-                blendType = use2DPlugFit ? BlendTreeType.FreeformCartesian2D : BlendTreeType.Simple1D,
+                blendType = BlendTreeType.Simple1D,
                 blendParameter = SpsTugConstants.ParamDepth,
-                blendParameterY = use2DPlugFit ? wheelParam : string.Empty,
                 useAutomaticThresholds = false
             };
 
@@ -816,7 +694,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 }
             }
 
-            AnimationClip CreateStopClip(string suffix, float depth, float pullDist, float tMain, float pullScale)
+            AnimationClip CreateStopClip(string suffix, float depth, float pullDist, float tMain)
             {
                 var clip = NewClip("Tug_Latched_" + suffix, 1f / 60f);
 
@@ -834,12 +712,12 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     }
 
                     case SpsTugTargetKind.BlendShape:
-                        SetBlendShape(clip, binding, tMain * 100f * pullScale, 1f / 60f);
+                        SetBlendShape(clip, binding, tMain * 100f, 1f / 60f);
                         SetBlendShapePushIn(clip, binding, 0f, 1f / 60f);
                         break;
 
                     case SpsTugTargetKind.BoneTransform:
-                        SetBoneOffset(clip, binding, binding.MaxPullDistance * binding.BoneAxisSign * tMain * pullScale, 1f / 60f);
+                        SetBoneOffset(clip, binding, binding.MaxPullDistance * binding.BoneAxisSign * tMain, 1f / 60f);
                         break;
                 }
 
@@ -847,32 +725,14 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 return clip;
             }
 
-            if (use2DPlugFit)
+            for (var s = 0; s < uniqueStops.Count; s++)
             {
-                var minScale = Mathf.Clamp(bs.plugFitMinPullScale, 0.1f, 1.0f);
-                for (var s = 0; s < uniqueStops.Count; s++)
-                {
-                    var depth = uniqueStops[s];
-                    var pullDist = Mathf.Max(0f, depth - startDepth);
-                    var tMain = Mathf.Clamp01(pullDist / totalSpan);
+                var depth = uniqueStops[s];
+                var pullDist = Mathf.Max(0f, depth - startDepth);
+                var tMain = Mathf.Clamp01(pullDist / totalSpan);
 
-                    var clipThin = CreateStopClip(s + "_Thin", depth, pullDist, tMain, minScale);
-                    var clipThick = CreateStopClip(s + "_Thick", depth, pullDist, tMain, 1f);
-                    tree.AddChild(clipThin, new Vector2(depth, 0f));
-                    tree.AddChild(clipThick, new Vector2(depth, 1f));
-                }
-            }
-            else
-            {
-                for (var s = 0; s < uniqueStops.Count; s++)
-                {
-                    var depth = uniqueStops[s];
-                    var pullDist = Mathf.Max(0f, depth - startDepth);
-                    var tMain = Mathf.Clamp01(pullDist / totalSpan);
-
-                    var clip = CreateStopClip(s.ToString(), depth, pullDist, tMain, 1f);
-                    tree.AddChild(clip, depth);
-                }
+                var clip = CreateStopClip(s.ToString(), depth, pullDist, tMain);
+                tree.AddChild(clip, depth);
             }
 
             return tree;

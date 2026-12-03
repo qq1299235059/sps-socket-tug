@@ -238,46 +238,31 @@ namespace Vrc.SpsSocketTug
         [Tooltip("可选：指定安装到的目标 VRCExpressionsMenu 资产（与 MA Menu Installer 的 Install Target 一致；留空则自动挂入父级 MA 菜单或 Avatar 根菜单）。")]
         public ScriptableObject menuInstallTarget;
 
-        [Header("拔出前自动包裹（可选）")]
-        [Tooltip("开启后，口径适配形态键平时保持归零，仅在插入/拔出经过触发位置时自动推起。")]
-        public bool enablePreTugBlendShape = false;
-
-        [Tooltip("口径适配形态键名称（留空则仅缩放拉扯幅度/半径）。")]
-        public string preTugBlendShapeName = "";
-
-        [Tooltip("未启用轮盘时的自动推起目标权重（0~100）。")]
-        [Range(0f, 100f)]
-        public float preTugTargetWeight = 100f;
-
-        [Tooltip("触发时机（Local 深度）：深度高于该值就开始把形态键推上去。")]
-        [Range(-0.08f, 0.02f)]
-        public float preTugLeadDepth = -0.020f;
-
-        [Tooltip("从 0 推到目标权重所用的平滑时间（秒），0 表示瞬切。")]
-        [Range(0f, 0.5f)]
-        public float preTugBlendDuration = 0.12f;
-
-        [Header("游戏内 Plug 粗细适配轮盘")]
-        [Tooltip("生成一个 0~100% 轮盘菜单，用于在游戏内手动适配不同粗细的 Plug（同时控制口径形态键与拉扯幅度/半径）。")]
+        [Header("游戏内半径调节轮盘（纯单形态键绑定）")]
+        [Tooltip("生成一个 0~100% 轮盘菜单，单纯将下方选中的单个形态键绑定到轮盘（0% = 0 权重，100% = 满格权重），不干涉任何拉扯逻辑。")]
         public bool enableWrapWheel = false;
+
+        [Tooltip("绑定到轮盘的形态键名称（例如张开半径 / 口径形态键）。")]
+        public string preTugBlendShapeName = "";
 
         [Tooltip("轮盘参数名（Float，占用 8 bits）。")]
         public string wrapWheelParameter = "SPS_Tug_PlugFit";
 
-        [Tooltip("进入世界时轮盘的默认刻度（0 = 最细，0.5 = 标准，1 = 最粗）。")]
+        [Tooltip("进入世界时轮盘的默认刻度（0% ~ 100%）。")]
         [Range(0f, 1f)]
         public float wrapWheelDefaultValue = 0.5f;
 
-        [Tooltip("轮盘拉到 100% 时口径形态键达到的最大权重（0~100）。")]
+        [Tooltip("轮盘调到 100% 时该形态键达到的最大权重（0~100）。")]
         [Range(0f, 100f)]
         public float wrapWheelMaxWeight = 100f;
 
-        [Tooltip("开启后，轮盘也会按粗细缩放皮肤拉扯幅度（Path A 直接覆盖 Shader Plug 半径，Path B/C 缩放拉出幅度）。")]
-        public bool plugFitScalePull = true;
-
-        [Tooltip("轮盘调到 0%（最细 Plug）时保留的最小拉扯幅度比例（100% 时为完整幅度）。")]
-        [Range(0.1f, 1.0f)]
-        public float plugFitMinPullScale = 0.35f;
+        // 以下字段已弃用，仅保留序列化兼容性（运行时不再读取）
+        [HideInInspector] public bool enablePreTugBlendShape = false;
+        [HideInInspector] public float preTugTargetWeight = 100f;
+        [HideInInspector] public float preTugLeadDepth = -0.020f;
+        [HideInInspector] public float preTugBlendDuration = 0.12f;
+        [HideInInspector] public bool plugFitScalePull = false;
+        [HideInInspector] public float plugFitMinPullScale = 0.35f;
 
         [Header("跟随拉扯的形态键")]
         public List<SpsTugExtraBlendShape> extraBlendShapes = new List<SpsTugExtraBlendShape>();

@@ -93,18 +93,11 @@ namespace Vrc.SpsSocketTug.Editor.Tests
                 tug.blendShapes.systemToggleDefaultOn = true;
                 tug.blendShapes.menuFolderName = "SPS 拉扯";
 
-                tug.blendShapes.enablePreTugBlendShape = true;
-                tug.blendShapes.preTugBlendShapeName = WrapShapeName;
-                tug.blendShapes.preTugTargetWeight = 90f;
-                tug.blendShapes.preTugLeadDepth = -0.020f;
-                tug.blendShapes.preTugBlendDuration = 0.12f;
-
                 tug.blendShapes.enableWrapWheel = true;
+                tug.blendShapes.preTugBlendShapeName = WrapShapeName;
                 tug.blendShapes.wrapWheelParameter = WheelParam;
                 tug.blendShapes.wrapWheelDefaultValue = 0.5f;
                 tug.blendShapes.wrapWheelMaxWeight = 85f;
-                tug.blendShapes.plugFitScalePull = true;
-                tug.blendShapes.plugFitMinPullScale = 0.35f;
 
                 tug.blendShapes.extraBlendShapes.Add(new SpsTugExtraBlendShape
                 {
@@ -140,13 +133,13 @@ namespace Vrc.SpsSocketTug.Editor.Tests
                         {
                             failures.Add("Tug/Pull 层缺少 Latched 状态");
                         }
-                        else if (latchedState.motion is BlendTree bt && bt.blendType == BlendTreeType.FreeformCartesian2D)
+                        else if (latchedState.motion is BlendTree bt && bt.blendType == BlendTreeType.Simple1D)
                         {
-                            sb.AppendLine("Latched 2D BlendTree paramY=" + bt.blendParameterY);
+                            sb.AppendLine("Latched 1D BlendTree param=" + bt.blendParameter);
                         }
                         else
                         {
-                            failures.Add("开启 Plug 粗细缩放后 Latched 应为 2D BlendTree");
+                            failures.Add("Tug/Pull Latched 应保持纯粹 1D BlendTree，不受轮盘影响");
                         }
                     }
 

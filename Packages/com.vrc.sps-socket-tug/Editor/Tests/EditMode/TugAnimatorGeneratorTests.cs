@@ -288,7 +288,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
         }
 
         [Test]
-        public void SystemToggleAndPlugFitWheel_UseOverrideLayerAnd2DPullScaling()
+        public void SystemToggleAndPureBlendShapeWheel_DoNotAlterPullLayer()
         {
             var instance = CreateInstance(SpsTugTargetKind.BlendShape, out var controller);
             instance.BlendShapeSettings = new SpsTugBlendShapeSettings
@@ -300,9 +300,6 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
                 wrapWheelParameter = "SPS_Tug_PlugFit",
                 wrapWheelDefaultValue = 0.5f,
                 wrapWheelMaxWeight = 90f,
-                plugFitScalePull = true,
-                plugFitMinPullScale = 0.4f,
-                enablePreTugBlendShape = false,
                 preTugBlendShapeName = "Mouth_Open_Fit"
             };
 
@@ -317,7 +314,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             Assert.IsNotNull(wheelParam);
             Assert.AreEqual(0.5f, wheelParam.defaultFloat, 1e-4f);
 
-            // 2. Tug/Pull 受总开关门控，且 Latched 升级为 2D FreeformCartesian（按粗细缩放拉扯幅度）
+            // 2. Tug/Pull 受总开关门控，且保持纯粹的 1D Depth BlendTree（不受轮盘干涉）
             var pullLayer = controller.layers.First(l => l.name == "Tug/Pull");
             var pullStates = pullLayer.stateMachine.states.Select(s => s.state).ToArray();
             var idle = pullStates.First(s => s.name == "Idle");
@@ -328,14 +325,16 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var latchedTree = latched.motion as BlendTree;
             Assert.IsNotNull(latchedTree);
-            Assert.AreEqual(BlendTreeType.FreeformCartesian2D, latchedTree.blendType);
-            Assert.AreEqual("SPS_Tug_PlugFit", latchedTree.blendParameterY);
+            Assert.AreEqual(BlendTreeType.Simple1D, latchedTree.blendType, "轮盘不应篡改 Tug/Pull 为 2D 混合树");
+            Assert.AreEqual(SpsTugConstants.ParamDepth, latchedTree.blendParameter);
 
-            // 3. Tug/PlugFit 必须是标准 Override 层（绝不用 Additive），确保轮盘在游戏内真实生效
+            // 3. Tug/PlugFit 必须是纯粹单状态 Override 层（仅 0~100% 驱动单个目标形态键，无额外转换）
             var fitLayer = controller.layers.FirstOrDefault(l => l.name == "Tug/PlugFit");
             Assert.IsNotNull(fitLayer, "缺少 Tug/PlugFit 层");
             Assert.AreEqual(AnimatorLayerBlendingMode.Override, fitLayer.blendingMode, "必须使用 Override 层驱动形态键");
+            Assert.AreEqual(1, fitLayer.stateMachine.states.Length, "纯形态键轮盘应仅包含单个 WheelActive 状态");
             var active = fitLayer.stateMachine.defaultState;
+            Assert.AreEqual(0, active.transitions.Length, "纯形态键轮盘不应绑定任何多余状态转换");
             var fitTree = active.motion as BlendTree;
             Assert.IsNotNull(fitTree);
             Assert.AreEqual("SPS_Tug_PlugFit", fitTree.blendParameter);

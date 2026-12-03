@@ -466,9 +466,7 @@ namespace Vrc.SpsSocketTug.Editor.Backends.PathA
             SetFloatIfPresent(material, "_VelocityPullFactor", dynamics.velocityPullBoost);
             SetFloatIfPresent(material, "_PushInStrength", Mathf.Clamp01(dynamics.pushInStrength));
             SetFloatIfPresent(material, "_RefPlugRadius", Mathf.Max(1e-4f, geometry.referencePlugRadius));
-            var bs = inst.BlendShapeSettings;
-            var usePlugRadiusScale = geometry.scaleByPlugRadius || (bs != null && bs.enableWrapWheel && bs.plugFitScalePull);
-            SetFloatIfPresent(material, "_ScaleByRadius", usePlugRadiusScale ? 1f : 0f);
+            SetFloatIfPresent(material, "_ScaleByRadius", geometry.scaleByPlugRadius ? 1f : 0f);
             SetFloatIfPresent(material, "_MaxTessFactor", Mathf.Clamp(tessellation.maxTessellationFactor, 1f, 24f));
             SetFloatIfPresent(material, "_PhongStrength", Mathf.Clamp01(tessellation.phongSmoothing));
 

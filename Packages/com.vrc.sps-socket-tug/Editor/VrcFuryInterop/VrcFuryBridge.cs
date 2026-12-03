@@ -161,7 +161,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             Vrc.SpsSocketTug.SpsTugBlendShapeSettings bs)
         {
             var hasToggle = bs.enableSystemToggle && !string.IsNullOrEmpty(bs.systemToggleParameter);
-            var hasWheel = bs.enableWrapWheel && !string.IsNullOrEmpty(bs.wrapWheelParameter);
+            var hasWheel = bs.enableWrapWheel && !string.IsNullOrEmpty(bs.wrapWheelParameter) && !string.IsNullOrEmpty(bs.preTugBlendShapeName);
             if (!hasToggle && !hasWheel) return;
 
             try

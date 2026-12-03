@@ -154,21 +154,16 @@ namespace Vrc.SpsSocketTug.Editor.Plugin
             if (bs != null)
             {
                 var targetMeshAsset = comp.targetMesh != null ? comp.targetMesh.sharedMesh : null;
-                if (bs.enablePreTugBlendShape)
+                if (bs.enableWrapWheel)
                 {
                     if (string.IsNullOrEmpty(bs.preTugBlendShapeName))
                     {
-                        diag.Warn($"{where}：已启用拔出前包裹，但尚未选择形态键。");
+                        diag.Warn($"{where}：已启用半径调节轮盘，但尚未选择要绑定的形态键。");
                     }
                     else if (targetMeshAsset != null && targetMeshAsset.GetBlendShapeIndex(bs.preTugBlendShapeName) < 0)
                     {
-                        diag.Warn($"{where}：网格「{targetMeshAsset.name}」上找不到包裹形态键「{bs.preTugBlendShapeName}」。");
+                        diag.Warn($"{where}：网格「{targetMeshAsset.name}」上找不到轮盘绑定的形态键「{bs.preTugBlendShapeName}」。");
                     }
-                }
-
-                if (bs.enableWrapWheel && !bs.plugFitScalePull && string.IsNullOrEmpty(bs.preTugBlendShapeName))
-                {
-                    diag.Warn($"{where}：已开启 Plug 粗细适配轮盘，但既未勾选缩放拉扯幅度也未选择口径形态键，轮盘不会产生效果。");
                 }
 
                 if (bs.extraBlendShapes != null)
