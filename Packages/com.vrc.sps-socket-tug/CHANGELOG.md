@@ -12,6 +12,24 @@
 
 ---
 
+## [1.3.3] — 修复手动牵引触发半径轮盘、支持场景 MA Menu Item 目标安装 & 移除右键菜单消除卡顿
+
+### Fixed
+
+- **修复手动牵引时无法触发半径调节轮盘的问题**：
+  - [TugAnimatorGenerator.cs] 移除 `BuildPlugFitLayer` 残留的 `SetInterruptible(Source, orderedInterruption = false)`，避免 `onAttach` 与 `onManual` 同时成立时逐帧互相打断导致 `Tug/PlugFit` 死锁在 `Idle`；并统一对 `systemToggleParameter` / `wrapWheelParameter` 做 `.Trim()` 保持菜单与动画机参数名一致。
+- **消除在场景 / Hierarchy 右键模型时的编辑器卡顿**：
+  - [SpsSocketTugMenu.cs] [SpsTugQuickSetup.cs] 彻底移除所有 `GameObject/SPS Socket Tug/...` 右键菜单项及其验证器（原先每次右键都会递归调用 `GetComponentInChildren<SkinnedMeshRenderer>()` 遍历模型层级）。
+
+### Added
+
+- **MA 目标菜单支持直接选择场景中带有 `MA Menu Item` 的物体**：
+  - [SpsSocketTugComponent.cs] [SpsSocketTugEditor.MenuTab.cs] [ModularAvatarMenuAdapter.cs] 将「MA 目标菜单」升级为同时支持拖入场景中带有 `MA Menu Item` 的物体（并新增「选择...」下拉快速定位 Avatar 内所有 `MA Menu Item` 物体）及原有 `VRCExpressionsMenu` 资产；构建时非破坏性地安装到该物体对应的菜单位置，并完全忽略目标 `MA Menu Item` 原本写好的设置。
+- **Tools 菜单新增快速创建入口**：
+  - [SpsSocketTugMenu.cs] 新增 `Tools/SPS Socket Tug/创建 SPS Tug`，一键创建名称为 `SPS Tug` 且自动挂载并自动连线 `SpsSocketTugComponent` 的物体（若当前选中场景物体则创建为其子物体，支持一键 Undo）。
+
+---
+
 ## [1.3.2] — 修复 Write Defaults (WD-On/Off) 动画无法运行 & 回退 1.3.0 粘滞感状态机改动至 v1.2.1
 
 ### Fixed

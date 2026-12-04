@@ -605,5 +605,54 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
                 SpsTugL10n.Current = prevLang;
             }
         }
+
+        [Test]
+        public void PlugFit_ManualPullTriggersAttachedWithoutSelfInterruptionLoop()
+        {
+            var instance = CreateInstance(SpsTugTargetKind.BlendShape, out var controller);
+            instance.BlendShapeSettings = new SpsTugBlendShapeSettings
+            {
+                enableSystemToggle = true,
+                enableWrapWheel = true,
+                wrapWheelParameter = " SPS_Tug_PlugFit ",
+                preTugBlendShapeName = "Mouth_Open_Fit",
+                enableManualPullWheel = true,
+                manualPullWheelParameter = " SPS_Tug_ManualPull "
+            };
+
+            TugAnimatorGenerator.Build(controller, instance);
+
+            var fitLayer = controller.layers.FirstOrDefault(l => l.name == "Tug/PlugFit");
+            Assert.IsNotNull(fitLayer, "缺少 Tug/PlugFit 层");
+            var fitStates = fitLayer.stateMachine.states.Select(s => s.state).ToArray();
+            var fitIdle = fitStates.First(s => s.name == "Idle");
+            var fitAttached = fitStates.First(s => s.name == "Attached");
+
+            var onManual = fitIdle.transitions.FirstOrDefault(t =>
+                t.destinationState == fitAttached &&
+                t.conditions.Any(c =>
+                    c.parameter == "SPS_Tug_ManualPull" &&
+                    c.mode == AnimatorConditionMode.Greater));
+            Assert.IsNotNull(onManual, "手动牵引必须能把 Tug/PlugFit 从 Idle 切入 Attached");
+
+            foreach (var tr in fitIdle.transitions.Concat(fitAttached.transitions))
+            {
+                Assert.AreEqual(TransitionInterruptionSource.None, tr.interruptionSource,
+                    "Tug/PlugFit 转换不应使用 Source 无序抢占，避免 onAttach 与 onManual 同时满足时互相打断死锁在 Idle");
+            }
+
+            var onDetach = fitAttached.transitions.FirstOrDefault(t =>
+                t.destinationState == fitIdle &&
+                t.conditions.Any(c => c.parameter == SpsTugConstants.ParamDepth && c.mode == AnimatorConditionMode.Greater));
+            Assert.IsNotNull(onDetach);
+            Assert.IsTrue(onDetach.conditions.Any(c =>
+                c.parameter == "SPS_Tug_ManualPull" &&
+                c.mode == AnimatorConditionMode.Less),
+                "手动牵引生效期间，Attached -> Idle 必须被 manualParam < threshold 阻止");
+
+            var fitTree = fitAttached.motion as BlendTree;
+            Assert.IsNotNull(fitTree);
+            Assert.AreEqual("SPS_Tug_PlugFit", fitTree.blendParameter, "参数名首尾空白必须裁剪一致");
+        }
     }
 }

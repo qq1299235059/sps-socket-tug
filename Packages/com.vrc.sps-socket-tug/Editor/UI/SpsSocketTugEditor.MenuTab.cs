@@ -10,6 +10,7 @@ using Vrc.SpsSocketTug.Editor.Backends.PathA;
 using Vrc.SpsSocketTug.Editor.Core;
 using Vrc.SpsSocketTug.Editor.Plugin;
 using Vrc.SpsSocketTug.Editor.Tools;
+using Vrc.SpsSocketTug.Editor.VrcFuryInterop;
 
 
 namespace Vrc.SpsSocketTug.Editor.UI
@@ -55,17 +56,68 @@ namespace Vrc.SpsSocketTug.Editor.UI
             });
             sysCard.Add(_tfMenuFolder);
 
+            var targetRow = new VisualElement();
+            targetRow.AddToClassList("sps-row");
+            targetRow.style.marginBottom = 2;
+
             _ofMenuInstallTarget = new ObjectField(T("MA 目标菜单", "MA インストール先", "MA Target Menu", "MA 대상 메뉴"))
             {
-                objectType = typeof(VRCExpressionsMenu),
-                allowSceneObjects = false,
-                tooltip = T("可选：拖入目标 VRCExpressionsMenu；留空则自动并入父级 MA 菜单或 Avatar 根菜单", "任意：挿入先の VRCExpressionsMenu（空欄なら親 MA メニューまたはルートへ自動配置）", "Optional target VRCExpressionsMenu; blank auto-merges with parent MA Menu or root", "선택: 대상 VRCExpressionsMenu (비워두면 상위 MA 메뉴 또는 루트에 자동 배치)")
+                objectType = typeof(UnityEngine.Object),
+                allowSceneObjects = true,
+                tooltip = T(
+                    "可选：拖入场景中带 MA Menu Item 的物体（安装到该位置并忽略其原有设置），或拖入 VRCExpressionsMenu 资产；留空自动安装",
+                    "任意：シーン内の MA Menu Item 付きオブジェクト（元の設定を無視して同位置に配置）または VRCExpressionsMenu 資産（空欄なら自動配置）",
+                    "Optional: scene GameObject with MA Menu Item (installed at its slot, ignoring its settings) or a VRCExpressionsMenu asset; blank auto-installs",
+                    "선택: 씬의 MA Menu Item 오브젝트(기존 설정 무시 후 해당 위치에 설치) 또는 VRCExpressionsMenu 에셋 (비워두면 자동 설치)")
             };
+            _ofMenuInstallTarget.style.flexGrow = 1;
             _ofMenuInstallTarget.RegisterValueChangedCallback(evt =>
             {
-                if (!_suppressCallbacks) ApplyObjectRefToAll("blendShapes.menuInstallTarget", evt.newValue);
+                if (_suppressCallbacks) return;
+
+                var raw = evt.newValue;
+                if (raw == null || raw is VRCExpressionsMenu)
+                {
+                    ApplyObjectRefToAll("blendShapes.menuInstallTarget", raw);
+                    return;
+                }
+
+                if (ModularAvatarMenuAdapter.TryResolveTargetMenuItemObject(raw, out var menuItemGo))
+                {
+                    if (_ofMenuInstallTarget.value != menuItemGo)
+                    {
+                        _ofMenuInstallTarget.SetValueWithoutNotify(menuItemGo);
+                    }
+                    ApplyObjectRefToAll("blendShapes.menuInstallTarget", menuItemGo);
+                    return;
+                }
+
+                // 拖入的物体不带 MA Menu Item 且不是 VRCExpressionsMenu 资产时回滚并提示
+                _ofMenuInstallTarget.SetValueWithoutNotify(evt.previousValue);
+                EditorUtility.DisplayDialog(
+                    SpsTugUiUtil.DisplayName,
+                    T(
+                        "请选择场景中带有 MA Menu Item 组件的物体，或 VRCExpressionsMenu 资产。",
+                        "MA Menu Item コンポーネントを持つシーンオブジェクト、または VRCExpressionsMenu 資産を選択してください。",
+                        "Please select a scene GameObject with a Modular Avatar Menu Item component, or a VRCExpressionsMenu asset.",
+                        "MA Menu Item 컴포넌트가 있는 씬 오브젝트 또는 VRCExpressionsMenu 에셋을 선택해 주세요."),
+                    "OK");
             });
-            sysCard.Add(_ofMenuInstallTarget);
+
+            var pickMenuItemBtn = new Button(ShowMaMenuItemPicker)
+            {
+                text = T("选择...", "選択...", "Pick...", "선택..."),
+                tooltip = T(
+                    "从当前 Avatar 场景层级中快速选择带有 MA Menu Item 的物体",
+                    "Avatar 階層内の MA Menu Item 付きオブジェクトから選択",
+                    "Pick a scene GameObject with MA Menu Item under this avatar",
+                    "현재 아바타 계층의 MA Menu Item 오브젝트에서 선택")
+            };
+            pickMenuItemBtn.AddToClassList("sps-btn");
+
+            targetRow.Add(_ofMenuInstallTarget);
+            targetRow.Add(pickMenuItemBtn);
+            sysCard.Add(targetRow);
 
             var paramFold = new Foldout
             {
@@ -172,5 +224,62 @@ namespace Vrc.SpsSocketTug.Editor.UI
             return page;
         }
 
+        private void ShowMaMenuItemPicker()
+        {
+            var component = target as SpsSocketTugComponent;
+            if (component == null) return;
+
+            var avatarRoot = SpsTugUiUtil.FindAvatarRoot(component.gameObject);
+            var menu = new GenericMenu();
+            var currentTarget = component.blendShapes != null ? component.blendShapes.menuInstallTarget : null;
+
+            if (!ModularAvatarMenuAdapter.IsAvailable)
+            {
+                menu.AddDisabledItem(new GUIContent(T(
+                    "当前工程未安装 Modular Avatar",
+                    "Modular Avatar が見つかりません",
+                    "Modular Avatar is not installed",
+                    "Modular Avatar가 설치되어 있지 않습니다")));
+            }
+            else
+            {
+                var items = ModularAvatarMenuAdapter.FindAllMenuItemObjects(avatarRoot);
+                if (items.Count == 0)
+                {
+                    menu.AddDisabledItem(new GUIContent(T(
+                        "当前 Avatar 下未找到 MA Menu Item 物体",
+                        "Avatar 内に MA Menu Item が見つかりません",
+                        "No MA Menu Item objects found under this avatar",
+                        "현재 아바타에서 MA Menu Item 오브젝트를 찾지 못했습니다")));
+                }
+                else
+                {
+                    for (var i = 0; i < items.Count; i++)
+                    {
+                        var go = items[i];
+                        if (go == null) continue;
+                        var path = avatarRoot != null
+                            ? AnimationUtility.CalculateTransformPath(go.transform, avatarRoot.transform)
+                            : go.name;
+                        if (string.IsNullOrEmpty(path)) path = go.name;
+                        var displayPath = path.Replace("/", " ▸ ");
+                        var isSelected = currentTarget == go;
+                        var captured = go;
+                        menu.AddItem(new GUIContent(displayPath), isSelected,
+                            () => ApplyObjectRefToAll("blendShapes.menuInstallTarget", captured));
+                    }
+                }
+            }
+
+            menu.AddSeparator(string.Empty);
+            menu.AddItem(new GUIContent(T(
+                "清除目标菜单（自动安装）",
+                "インストール先をクリア（自動配置）",
+                "Clear Target Menu (Auto Install)",
+                "대상 메뉴 지우기 (자동 설치)")),
+                currentTarget == null,
+                () => ApplyObjectRefToAll("blendShapes.menuInstallTarget", null));
+            menu.ShowAsContext();
+        }
     }
 }

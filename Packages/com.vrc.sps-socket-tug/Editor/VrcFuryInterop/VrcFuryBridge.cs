@@ -91,7 +91,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             // 游戏内菜单：总开关 + Plug 粗细适配轮盘 + 手动摆拍轮盘（无缝优先走 Modular Avatar，未装 MA 自动回退 VRCFury）
             if (inst.BlendShapeSettings != null)
             {
-                TryAddInGameMenus(bridgeGo, fullController, inst.BlendShapeSettings);
+                TryAddInGameMenus(bridgeGo, inst.AvatarRoot, fullController, inst.BlendShapeSettings);
             }
 
             // 速度平滑：VRCFury 的 FullController.smoothedPrms 会生成一个平滑副本，
@@ -124,17 +124,18 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
 
             if (bs == null) return false;
 
-            var hasToggle = bs.enableSystemToggle && !string.IsNullOrEmpty(bs.systemToggleParameter);
-            var hasWheel = bs.enableWrapWheel && !string.IsNullOrEmpty(bs.wrapWheelParameter) && !string.IsNullOrEmpty(bs.preTugBlendShapeName);
-            var hasManualWheel = bs.enableManualPullWheel && !string.IsNullOrEmpty(bs.manualPullWheelParameter);
+            var hasToggle = bs.enableSystemToggle && !string.IsNullOrWhiteSpace(bs.systemToggleParameter);
+            var hasWheel = bs.enableWrapWheel && !string.IsNullOrWhiteSpace(bs.wrapWheelParameter) && !string.IsNullOrEmpty(bs.preTugBlendShapeName);
+            var hasManualWheel = bs.enableManualPullWheel && !string.IsNullOrWhiteSpace(bs.manualPullWheelParameter);
             if (!hasToggle && !hasWheel && !hasManualWheel) return false;
 
             if (hasToggle)
             {
-                globalParams.Add(bs.systemToggleParameter);
+                var toggleParam = bs.systemToggleParameter.Trim();
+                globalParams.Add(toggleParam);
                 paramList.Add(new VRCExpressionParameters.Parameter
                 {
-                    name = bs.systemToggleParameter,
+                    name = toggleParam,
                     valueType = VRCExpressionParameters.ValueType.Bool,
                     defaultValue = bs.systemToggleDefaultOn ? 1f : 0f,
                     saved = true,
@@ -146,17 +147,18 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     name = SpsTugL10n.MenuLabelToggle(hasWheel || hasManualWheel),
                     icon = LoadMenuIcon(IconToggle),
                     type = VRCExpressionsMenu.Control.ControlType.Toggle,
-                    parameter = new VRCExpressionsMenu.Control.Parameter { name = bs.systemToggleParameter },
+                    parameter = new VRCExpressionsMenu.Control.Parameter { name = toggleParam },
                     value = 1f
                 });
             }
 
             if (hasWheel)
             {
-                globalParams.Add(bs.wrapWheelParameter);
+                var wheelParam = bs.wrapWheelParameter.Trim();
+                globalParams.Add(wheelParam);
                 paramList.Add(new VRCExpressionParameters.Parameter
                 {
-                    name = bs.wrapWheelParameter,
+                    name = wheelParam,
                     valueType = VRCExpressionParameters.ValueType.Float,
                     defaultValue = Mathf.Clamp01(bs.wrapWheelDefaultValue),
                     saved = true,
@@ -172,7 +174,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     value = 1f,
                     subParameters = new[]
                     {
-                        new VRCExpressionsMenu.Control.Parameter { name = bs.wrapWheelParameter }
+                        new VRCExpressionsMenu.Control.Parameter { name = wheelParam }
                     }
                 });
             }
@@ -242,6 +244,7 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         /// </summary>
         private static void TryAddInGameMenus(
             GameObject bridgeGo,
+            GameObject avatarRoot,
             FuryFullController fullController,
             SpsTugBlendShapeSettings bs)
         {
@@ -285,9 +288,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                     rootMenu.controls = controlList;
                 }
 
-                var installTarget = bs.menuInstallTarget as VRCExpressionsMenu;
                 var installedByMa = ModularAvatarMenuAdapter.TryInstallMenu(
-                    bridgeGo, rootMenu, subMenu, folderIcon, controlList, paramList, folderName, installTarget);
+                    bridgeGo, avatarRoot, rootMenu, subMenu, folderIcon, controlList, paramList, folderName, bs.menuInstallTarget);
                 if (!installedByMa)
                 {
                     var prms = ScriptableObject.CreateInstance<VRCExpressionParameters>();

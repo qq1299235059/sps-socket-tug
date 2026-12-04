@@ -255,8 +255,8 @@ namespace Vrc.SpsSocketTug
         [Tooltip("多项菜单同时启用时的子菜单名称；留空则直接平铺进目标菜单（或父级 MA Menu Group）。")]
         public string menuFolderName = "SPS 牵引";
 
-        [Tooltip("可选：指定安装到的目标 VRCExpressionsMenu 资产（与 MA Menu Installer 的 Install Target 一致；留空则自动挂入父级 MA 菜单或 Avatar 根菜单）。")]
-        public ScriptableObject menuInstallTarget;
+        [Tooltip("可选：拖入场景中带有 MA Menu Item 的物体（安装到该位置并忽略其原有设置），或拖入 VRCExpressionsMenu 资产；留空则自动挂入父级 MA 菜单或 Avatar 根菜单。")]
+        public UnityEngine.Object menuInstallTarget;
 
         [Header("游戏内半径调节轮盘（纯单形态键绑定）")]
         [Tooltip("生成一个 0~100% 轮盘菜单，单纯将下方选中的单个形态键绑定到轮盘（0% = 0 权重，100% = 满格权重），不干涉任何拉扯逻辑。")]

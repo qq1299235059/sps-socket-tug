@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VRC.SDK3.Avatars.ScriptableObjects;
 using Vrc.SpsSocketTug.Editor.Core;
+using Vrc.SpsSocketTug.Editor.VrcFuryInterop;
 
 namespace Vrc.SpsSocketTug.Editor.Plugin
 {
@@ -150,6 +152,22 @@ namespace Vrc.SpsSocketTug.Editor.Plugin
             var bs = comp.blendShapes;
             if (bs != null)
             {
+                if (bs.menuInstallTarget != null && !(bs.menuInstallTarget is VRCExpressionsMenu))
+                {
+                    if (!ModularAvatarMenuAdapter.TryResolveTargetMenuItemObject(bs.menuInstallTarget, out var targetMenuGo))
+                    {
+                        diag.Warn($"{where}：MA 目标菜单「{bs.menuInstallTarget.name}」既不是 VRCExpressionsMenu 资产，也不包含 MA Menu Item 组件，构建时将回退为默认安装。");
+                    }
+                    else
+                    {
+                        var root = comp.transform.root;
+                        if (root != null && !targetMenuGo.transform.IsChildOf(root))
+                        {
+                            diag.Warn($"{where}：MA 目标菜单物体「{targetMenuGo.name}」不在当前 Avatar 层级下，构建时将回退为默认安装。");
+                        }
+                    }
+                }
+
                 var targetMeshAsset = comp.targetMesh != null ? comp.targetMesh.sharedMesh : null;
                 if (bs.enableWrapWheel)
                 {

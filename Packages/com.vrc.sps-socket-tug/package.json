@@ -1,7 +1,7 @@
 {
   "name": "com.vrc.sps-socket-tug",
   "displayName": "SPS Socket Tug",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "unity": "2022.3",
   "description": "Non-destructive SPS Socket pull-out deformation for VRChat avatars. When a plug is pulled out of a VRCFury SPS socket, the surrounding body mesh stretches out with hooked friction and snaps back with an elastic overshoot. Works with lilToon / Poiyomi and any third-party shader (build-time subdivision + procedural blendshapes fallback), plus an optional DX11 GPU tessellation path.",
   "author": {
@@ -9,7 +9,7 @@
     "url": "https://github.com/qq1299235059/sps-socket-tug"
   },
   "license": "MIT",
-  "url": "https://github.com/qq1299235059/sps-socket-tug/releases/download/v1.3.2/com.vrc.sps-socket-tug-1.3.2.zip",
+  "url": "https://github.com/qq1299235059/sps-socket-tug/releases/download/v1.3.3/com.vrc.sps-socket-tug-1.3.3.zip",
   "documentationUrl": "https://github.com/qq1299235059/sps-socket-tug#readme",
   "changelogUrl": "https://github.com/qq1299235059/sps-socket-tug/blob/main/Packages/com.vrc.sps-socket-tug/CHANGELOG.md",
   "vpmDependencies": {

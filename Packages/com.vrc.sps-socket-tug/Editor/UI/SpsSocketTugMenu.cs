@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 using UnityEngine;
 using Vrc.SpsSocketTug;
@@ -6,45 +5,32 @@ using Vrc.SpsSocketTug;
 namespace Vrc.SpsSocketTug.Editor.UI
 {
     /// <summary>
-    /// 菜单入口：给选中的物体挂组件、打开遮罩烘焙器、查看 QuickStart。
+    /// Tools 顶栏菜单入口（不向 Hierarchy / Scene 右键菜单注入任何项，避免右键模型时触发验证卡顿）。
     /// </summary>
     internal static class SpsSocketTugMenu
     {
-        private const string ComponentMenuPath = "GameObject/SPS Socket Tug/添加 SPS Socket Tug 组件";
         private const string ToolsMenuRoot = "Tools/SPS Socket Tug/";
 
-        [MenuItem(ComponentMenuPath, false, 10)]
-        private static void AddComponentToSelection()
+        [MenuItem(ToolsMenuRoot + "创建 SPS Tug", false, 10)]
+        private static void CreateSpsTugObject()
         {
-            var selected = Selection.gameObjects;
-            if (selected == null || selected.Length == 0)
+            Undo.IncrementCurrentGroup();
+            var group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Create SPS Tug");
+
+            var go = new GameObject("SPS Tug");
+            Undo.RegisterCreatedObjectUndo(go, "Create SPS Tug");
+
+            var parentGo = Selection.activeGameObject;
+            if (parentGo != null && parentGo.scene.IsValid())
             {
-                EditorUtility.DisplayDialog(
-                    SpsTugUiUtil.DisplayName,
-                    "请先在 Hierarchy 中选择要挂载组件的物体。\n推荐直接选中 VRCFury SPS Socket 物体（组件会自动把它填入 Socket 槽位）。",
-                    "好");
-                return;
+                go.transform.SetParent(parentGo.transform, false);
             }
 
-            var added = 0;
-            var skipped = 0;
-            GameObject lastAdded = null;
-
-            foreach (var go in selected)
+            var component = Undo.AddComponent<SpsSocketTugComponent>(go);
+            if (component != null)
             {
-                if (go == null) continue;
-
-                if (go.GetComponent<SpsSocketTugComponent>() != null)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                var component = Undo.AddComponent<SpsSocketTugComponent>(go);
-                if (component == null) continue;
-
-                // Reset() 只会把自身填进 Socket 槽位；这里再沿父级解析一次真正的 VRCFury SPS Socket。
-                var socket = Vrc.SpsSocketTug.Editor.Core.SpsTugSocketResolver.ResolveSocketComponent(component);
+                var socket = Core.SpsTugSocketResolver.ResolveSocketComponent(component);
                 if (socket != null && component.targetSpsSocket != socket.gameObject)
                 {
                     Undo.RecordObject(component, "指定 SPS Socket");
@@ -52,29 +38,13 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 }
 
                 SpsTugUiUtil.AutoWire(component, out _);
-
                 EditorUtility.SetDirty(component);
-                added++;
-                lastAdded = go;
             }
 
-            if (added > 0)
-            {
-                Selection.activeGameObject = lastAdded;
-                SceneView.RepaintAll();
-                Debug.Log("[SPS Socket Tug] 已为 " + added + " 个物体添加 SPS Socket Tug 组件" +
-                          (skipped > 0 ? "（跳过 " + skipped + " 个已有组件的物体）。" : "。"));
-            }
-            else if (skipped > 0)
-            {
-                EditorUtility.DisplayDialog(SpsTugUiUtil.DisplayName, "选中的物体已经挂有 SPS Socket Tug 组件。", "好");
-            }
-        }
-
-        [MenuItem(ComponentMenuPath, true)]
-        private static bool AddComponentToSelectionValidate()
-        {
-            return Selection.gameObjects != null && Selection.gameObjects.Length > 0;
+            Undo.CollapseUndoOperations(group);
+            Selection.activeGameObject = go;
+            EditorGUIUtility.PingObject(go);
+            SceneView.RepaintAll();
         }
 
         [MenuItem(ToolsMenuRoot + "导出预设 (.spstug)...", false, 20)]

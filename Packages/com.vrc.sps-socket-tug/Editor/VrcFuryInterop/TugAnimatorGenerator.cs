@@ -103,9 +103,9 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         private static bool TryGetSystemToggleParam(AnimatorController controller, SpsTugInstance inst, out string paramName)
         {
             var bs = inst != null ? inst.BlendShapeSettings : null;
-            if (bs != null && bs.enableSystemToggle && !string.IsNullOrEmpty(bs.systemToggleParameter))
+            if (bs != null && bs.enableSystemToggle && !string.IsNullOrWhiteSpace(bs.systemToggleParameter))
             {
-                paramName = bs.systemToggleParameter;
+                paramName = bs.systemToggleParameter.Trim();
                 EnsureBoolParameter(controller, paramName, bs.systemToggleDefaultOn);
                 return true;
             }
@@ -117,9 +117,9 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
         private static bool TryGetPlugFitWheelParam(AnimatorController controller, SpsTugInstance inst, out string paramName)
         {
             var bs = inst != null ? inst.BlendShapeSettings : null;
-            if (bs != null && bs.enableWrapWheel && !string.IsNullOrEmpty(bs.wrapWheelParameter))
+            if (bs != null && bs.enableWrapWheel && !string.IsNullOrWhiteSpace(bs.wrapWheelParameter))
             {
-                paramName = bs.wrapWheelParameter;
+                paramName = bs.wrapWheelParameter.Trim();
                 EnsureFloatParameter(controller, paramName, Mathf.Clamp01(bs.wrapWheelDefaultValue));
                 return true;
             }
@@ -260,10 +260,10 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             sm.defaultState = idleState;
 
             // Idle -> Attached：SPS 发生吸附触发时（__sps_depth_local 从 100 落入 < 10）平滑生效
+            // 使用标准无抢占转换（TransitionInterruptionSource.None），避免 onAttach 与 onManual 同时满足时互相打断死锁在 Idle。
             var onAttach = idleState.AddTransition(activeState);
             onAttach.hasExitTime = false;
             onAttach.duration = 0.08f;
-            SetInterruptible(onAttach, TransitionInterruptionSource.Source);
             onAttach.AddCondition(AnimatorConditionMode.Less, SpsAttachEnterDepth, SpsTugConstants.ParamDepth);
             if (hasToggle) onAttach.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
 
@@ -273,7 +273,6 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 var onManual = idleState.AddTransition(activeState);
                 onManual.hasExitTime = false;
                 onManual.duration = 0.08f;
-                SetInterruptible(onManual, TransitionInterruptionSource.Source);
                 onManual.AddCondition(AnimatorConditionMode.Greater, ManualWheelActiveThreshold, manualParam);
                 if (hasToggle) onManual.AddCondition(AnimatorConditionMode.If, 0f, toggleParam);
             }
@@ -282,7 +281,6 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
             var onDetach = activeState.AddTransition(idleState);
             onDetach.hasExitTime = false;
             onDetach.duration = 0.10f;
-            SetInterruptible(onDetach, TransitionInterruptionSource.Source);
             onDetach.AddCondition(AnimatorConditionMode.Greater, SpsAttachExitDepth, SpsTugConstants.ParamDepth);
             if (hasManual) onDetach.AddCondition(AnimatorConditionMode.Less, ManualWheelActiveThreshold, manualParam);
 
@@ -292,16 +290,8 @@ namespace Vrc.SpsSocketTug.Editor.VrcFuryInterop
                 var onToggleOff = activeState.AddTransition(idleState);
                 onToggleOff.hasExitTime = false;
                 onToggleOff.duration = 0.05f;
-                SetInterruptible(onToggleOff, TransitionInterruptionSource.Source);
                 onToggleOff.AddCondition(AnimatorConditionMode.IfNot, 0f, toggleParam);
             }
-        }
-
-        private static void SetInterruptible(AnimatorStateTransition tr, TransitionInterruptionSource source)
-        {
-            if (tr == null) return;
-            tr.interruptionSource = source;
-            tr.orderedInterruption = false;
         }
 
         private static Renderer ResolvePreTugRenderer(SpsTugInstance inst, Vrc.SpsSocketTug.SpsTugBlendShapeSettings bs)

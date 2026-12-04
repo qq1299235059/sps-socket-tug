@@ -18,9 +18,9 @@ namespace Vrc.SpsSocketTug.Editor.Tools
     /// </summary>
     internal static class SpsTugQuickSetup
     {
-        private const string MenuPath = "GameObject/SPS Socket Tug/为选中 Body 一键创建 Socket + Tug";
+        private const string MenuPath = "Tools/SPS Socket Tug/为选中 Body 一键创建 Socket + Tug";
 
-        [MenuItem(MenuPath, false, 30)]
+        [MenuItem(MenuPath, false, 15)]
         private static void SetupOnSelectedBody()
         {
             var renderer = Selection.gameObjects
@@ -85,14 +85,6 @@ namespace Vrc.SpsSocketTug.Editor.Tools
                 "下一步：在 Inspector 里拖入一张沿模型 UV0 绘制的牵引遮罩贴图。\n\n" +
                 "提示：Socket 的位置与朝向决定了入口位置，请按角色身体实际情况微调。", "OK");
 #endif
-        }
-
-        [MenuItem(MenuPath, true)]
-        private static bool SetupOnSelectedBodyValidate()
-        {
-            return Selection.gameObjects.Any(go => go.GetComponent<SkinnedMeshRenderer>() != null)
-                   || (Selection.activeGameObject != null &&
-                       Selection.activeGameObject.GetComponentInChildren<SkinnedMeshRenderer>() != null);
         }
     }
 }
