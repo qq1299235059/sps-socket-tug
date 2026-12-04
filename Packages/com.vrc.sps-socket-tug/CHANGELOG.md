@@ -12,6 +12,20 @@
 
 ---
 
+## [1.3.2] — 修复 Write Defaults (WD-On/Off) 动画无法运行 & 回退 1.3.0 粘滞感状态机改动至 v1.2.1
+
+### Fixed
+
+- **修复 WD-Off 角色在 VRCFury `FixWriteDefaults = Auto / ForceOff` 下牵引动画完全无法运行的问题**：
+  - 根因：`v1.3.1` 引入的 `ResolveWriteDefaults` 在构建早期将 `Tug/*` 状态提前写成 `writeDefaultValues = false`，导致 VRCFury `FixWriteDefaultsService.RecordAllDefaults`（仅扫描 `writeDefaultValues == true` 状态）跳过记录本插件属性的静息默认值；同时为 `Tug/ManualReset` 挂载的 0 曲线空 Clip 拦截了 VRCFury `FixEmptyMotionService`（仅替换 `motion == null`），导致 WD-Off 状态机异常。
+  - 修复：移除提前改写 WD 的启发式逻辑，所有生成的 `Tug/*` 状态统一以 `writeDefaultValues = true` 输出、`Tug/ManualReset` 保持 `motion = null`，且所有变形层（`Tug/Pull`、`Tug/Dynamic`、`Tug/PlugFit`、`Tug/Tilt*`）各状态均完整覆盖同一套动画曲线，确保由 VRCFury 管线自动完成 WD-On 与 WD-Off 双模式兼容。
+- **回退 `v1.3.0` 粘滞感修复轮的牵引状态机改动至 `v1.2.1` 稳定行为**：
+  - 还原 `BuildPullLayer` 中 `InternalDrag` 推回速度阈值（`max(0.01, triggerVel * 0.75)`）与统一过渡时长（`internalDragBlendDuration`）、恢复常规状态转换（移除导致中段异常抢占抖动的 `SourceThenDestination` / `orderedInterruption = false`）与 `0.02s` 脱钩过渡；
+  - 还原 `BuildDynamicLayer`（移除 `SnapFreeze` 静默分支，仅保留手动摆拍冻结 `ManualFreeze`）及 `WriteSnapPose` / `WriteSnapBlendShapeExtras` 平滑关键帧曲线；
+  - 从 Inspector「牵引设置」页移除 `internalDragReleaseDuration` 滑条（字段保留 `[HideInInspector]` 兼容旧场景与 `.spstug` 预设），保留 `v1.3.1` 的 UI 字体修复、扁平新图标、四语菜单与工程加固。
+
+---
+
 ## [1.3.1] — 修复 UI 文字消失、工程健壮性加固、WD-Off 安全、菜单四语本地化与扁平图标重绘
 
 ### Fixed

@@ -58,7 +58,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 SetSlider(_slInternalDragStrength, _lbInternalDragStrength, dyn.internalDragStrength, v => $"{v * 100f:F0}%");
                 SetSlider(_slInternalDragVel, _lbInternalDragVel, dyn.internalDragTriggerVelocity, v => $"{v:F3} m/s");
                 SetSlider(_slInternalDragBlend, _lbInternalDragBlend, dyn.internalDragBlendDuration, SpsTugL10n.FormatSeconds);
-                SetSlider(_slInternalDragRelease, _lbInternalDragRelease, dyn.internalDragReleaseDuration, SpsTugL10n.FormatSeconds);
 
                 _tgVelocityFriction.SetValueWithoutNotify(dyn.enableVelocityFriction);
                 _velocityGroup.EnableInClassList("sps-hidden", !dyn.enableVelocityFriction);

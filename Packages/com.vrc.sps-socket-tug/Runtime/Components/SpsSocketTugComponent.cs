@@ -135,12 +135,12 @@ namespace Vrc.SpsSocketTug
         [Range(0.005f, 0.20f)]
         public float internalDragTriggerVelocity = 0.02f;
 
-        [Tooltip("触发内部粘连牵引时的进入过渡时长（秒）。")]
+        [Tooltip("内部拉扯进入与推回收回的过渡时长（秒）。")]
         [Range(0.02f, 0.40f)]
         public float internalDragBlendDuration = 0.12f;
 
-        [Tooltip("粘连状态下向内推回时的回落缓动时长（秒）。越大回缩越柔和、越有粘滞跟手感；同时支持被极限回弹即时抢占，不会造成回弹滞涩。")]
-        [Range(0.05f, 0.80f)]
+        // [v2.0.0 Audit] v1.3.0 临时引入，v1.3.2 已回退为统一使用 internalDragBlendDuration；仅保留序列化兼容。
+        [HideInInspector]
         public float internalDragReleaseDuration = 0.35f;
     }
 

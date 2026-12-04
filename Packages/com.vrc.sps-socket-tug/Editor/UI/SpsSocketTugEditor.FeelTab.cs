@@ -131,13 +131,9 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 T("向外拔出速度超过该值即触发粘连（越小越灵敏）", "この速度以上で外へ引くと粘着発動（小さいほど敏感）", "Outward speed needed to engage adhesion (lower = more sensitive)", "이 속도 이상으로 바깥으로 빼면 점착 작동 (작을수록 민감)"),
                 "dynamics.internalDragTriggerVelocity", 0.005f, 0.20f, v => $"{v:F3} m/s", out _slInternalDragVel, out _lbInternalDragVel));
             _internalDragGroup.Add(CreateBoundFloatSlider(
-                T("触发过渡时长", "粘着発動フェード", "Adhesion Engage Blend", "점착 시작 전환"),
-                T("开始外拔进入粘连牵引时的平滑过渡时间", "粘着牽引へ移行する際のフェード時間", "Smooth blend duration when engaging deep adhesion", "내부 점착이 시작될 때의 부드러운 전환 시간"),
+                T("拉出与推回过渡", "粘着・戻しフェード", "Adhesion Blend Time", "점착 전환 시간"),
+                T("进入内部粘连与推回收回时的平滑过渡时间", "粘着牽引の開始と押し戻し時のフェード時間", "Smooth blend duration when engaging and releasing deep adhesion", "내부 점착이 시작되고 해제될 때의 부드러운 전환 시간"),
                 "dynamics.internalDragBlendDuration", 0.02f, 0.40f, SpsTugL10n.FormatSeconds, out _slInternalDragBlend, out _lbInternalDragBlend));
-            _internalDragGroup.Add(CreateBoundFloatSlider(
-                T("内推回落缓动", "押し戻し緩和時間", "Push-In Ease-Out", "내부 밀기 완화 시간"),
-                T("粘连状态下向内推回时的缓动回缩时间（越大越柔和跟手；支持被脱钩回弹 0 延迟抢占，绝不拖慢极限归位）", "粘着状態から押し戻す際の緩和フェード時間（大きいほど滑らか。限界弾き戻しは0遅延で割り込み可能）", "Cushioned ease-out duration when pushing back inward from adhesion (preempted instantly by snap-back)", "점착 상태에서 안으로 밀어 넣을 때 부드럽게 풀리는 시간 (한계 반동 시 즉시 인터럽트됨)"),
-                "dynamics.internalDragReleaseDuration", 0.05f, 0.80f, SpsTugL10n.FormatSeconds, out _slInternalDragRelease, out _lbInternalDragRelease));
             dynCard.Add(_internalDragGroup);
 
             var divDrag = new VisualElement();

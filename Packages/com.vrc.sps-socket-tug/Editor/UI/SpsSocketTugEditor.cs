@@ -89,8 +89,8 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private Label _lbMaxPull, _lbSnapRelease, _lbPullStart, _lbLatchEnter, _lbFalloff;
         private Toggle _tgInternalDrag;
         private VisualElement _internalDragGroup;
-        private Slider _slInternalDragStrength, _slInternalDragVel, _slInternalDragBlend, _slInternalDragRelease;
-        private Label _lbInternalDragStrength, _lbInternalDragVel, _lbInternalDragBlend, _lbInternalDragRelease;
+        private Slider _slInternalDragStrength, _slInternalDragVel, _slInternalDragBlend;
+        private Label _lbInternalDragStrength, _lbInternalDragVel, _lbInternalDragBlend;
         private Toggle _tgVelocityFriction;
         private VisualElement _velocityGroup;
         private Slider _slPushIn, _slVelBoost, _slVelSmooth, _slSnapDur, _slSnapBounce;
@@ -275,7 +275,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             var title = new Label("SPS Socket Tug");
             title.AddToClassList("sps-hero-title");
-            var ver = new Label("v1.3.1");
+            var ver = new Label("v1.3.2");
             ver.AddToClassList("sps-version-pill");
             titleGroup.Add(title);
             titleGroup.Add(ver);

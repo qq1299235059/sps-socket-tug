@@ -386,7 +386,6 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
             comp.dynamics.internalDragStrength = 0.75f;
             comp.dynamics.internalDragTriggerVelocity = 0.02f;
             comp.dynamics.internalDragBlendDuration = 0.12f;
-            comp.dynamics.internalDragReleaseDuration = 0.38f;
             instance.Component = comp;
 
             TugAnimatorGenerator.Build(controller, instance);
@@ -399,8 +398,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var toDrag = latched.transitions.FirstOrDefault(t => t.destinationState == drag);
             Assert.IsNotNull(toDrag, "Latched 必须可按外拔速度进入 InternalDrag");
-            Assert.AreEqual(TransitionInterruptionSource.SourceThenDestination, toDrag.interruptionSource,
-                "Latched -> InternalDrag 必须允许被极限回弹即时抢占，防止中速归位滞涩");
+            Assert.AreEqual(0.12f, toDrag.duration, 1e-4f, "进入 InternalDrag 应使用 internalDragBlendDuration");
             Assert.IsTrue(toDrag.conditions.Any(c =>
                 c.parameter == SpsTugConstants.ParamVelocity &&
                 c.mode == AnimatorConditionMode.Greater &&
@@ -408,18 +406,15 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
 
             var dragBack = drag.transitions.FirstOrDefault(t => t.destinationState == latched);
             Assert.IsNotNull(dragBack, "往内推回时应能从 InternalDrag 回到 Latched");
-            Assert.AreEqual(0.38f, dragBack.duration, 1e-4f, "粘连态向内推回必须使用独立缓动时长");
-            Assert.AreEqual(TransitionInterruptionSource.SourceThenDestination, dragBack.interruptionSource,
-                "内推缓动期间也必须支持被极限回弹与反向再拉出即时抢占");
+            Assert.AreEqual(0.12f, dragBack.duration, 1e-4f, "向内推回与触发过渡统一使用 internalDragBlendDuration（v1.2.1 行为）");
             Assert.IsTrue(dragBack.conditions.Any(c =>
                 c.parameter == SpsTugConstants.ParamVelocity &&
                 c.mode == AnimatorConditionMode.Less &&
-                c.threshold < 0f));
+                Mathf.Abs(c.threshold - (-0.015f)) < 1e-5f));
 
             var dragSnap = drag.transitions.FirstOrDefault(t => t.destinationState == snap);
             Assert.IsNotNull(dragSnap, "拉穿极限时应能直接从 InternalDrag 脱钩回弹");
-            Assert.AreSame(dragSnap, drag.transitions[0], "脱钩回弹必须拥有最高转换优先级");
-            Assert.AreEqual(0f, dragSnap.duration, 1e-5f, "过极限脱钩应为 0s 瞬切以消除中速滞涩");
+            Assert.AreEqual(0.02f, dragSnap.duration, 1e-5f, "BlendShape 脱钩回弹过渡时长应保持 v1.2.1 的 0.02s");
 
             var dragTree = drag.motion as BlendTree;
             Assert.IsNotNull(dragTree, "InternalDrag 应为 1D Depth BlendTree");
@@ -509,7 +504,7 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
         }
 
         [Test]
-        public void WriteDefaults_AutoDetectsWdOffAvatarAndAttachesSafeMotions()
+        public void WriteDefaults_EmitsWdOnAndCompleteCurvesForVrcFuryWdOnAndWdOffCompatibility()
         {
             var descriptor = _avatarRoot.AddComponent<VRCAvatarDescriptor>();
             var existingFx = new AnimatorController { name = "Avatar_WD_Off_FX" };
@@ -543,19 +538,26 @@ namespace Vrc.SpsSocketTug.Editor.Tests.EditMode
                 enableManualPullWheel = true
             };
 
-            Assert.IsFalse(TugAnimatorGenerator.ResolveWriteDefaults(instance),
-                "当 Avatar 现有 FX 控制器为 WD-Off 时，应自动检测为 writeDefaults = false");
-
             TugAnimatorGenerator.Build(controller, instance);
 
             foreach (var layer in controller.layers)
             {
                 foreach (var childState in layer.stateMachine.states)
                 {
-                    Assert.IsFalse(childState.state.writeDefaultValues,
-                        $"WD-Off 模式下层 {layer.name} 的状态 {childState.state.name} 必须为 writeDefaultValues = false");
-                    Assert.IsNotNull(childState.state.motion,
-                        $"WD-Off 模式下层 {layer.name} 的状态 {childState.state.name} 必须具备非空 Motion");
+                    Assert.IsTrue(childState.state.writeDefaultValues,
+                        $"层 {layer.name} 的状态 {childState.state.name} 必须输出 writeDefaultValues = true，" +
+                        "以确保 VRCFury FixWriteDefaultsService.RecordAllDefaults 捕获静息默认值并在 WD-On / WD-Off 下统一接管");
+
+                    if (layer.name == "Tug/ManualReset")
+                    {
+                        Assert.IsNull(childState.state.motion,
+                            "Tug/ManualReset 状态应保持 motion = null，避免 0 曲线空 Clip 拦截 VRCFury FixEmptyMotionService");
+                    }
+                    else
+                    {
+                        Assert.IsNotNull(childState.state.motion,
+                            $"变形层 {layer.name} 的状态 {childState.state.name} 必须具备非空 Motion 以保证 WD-Off 下无卡死属性");
+                    }
                 }
             }
         }
