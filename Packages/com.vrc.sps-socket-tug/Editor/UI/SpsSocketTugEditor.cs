@@ -275,7 +275,7 @@ namespace Vrc.SpsSocketTug.Editor.UI
 
             var title = new Label("SPS Socket Tug");
             title.AddToClassList("sps-hero-title");
-            var ver = new Label("v1.3");
+            var ver = new Label("v1.3.1");
             ver.AddToClassList("sps-version-pill");
             titleGroup.Add(title);
             titleGroup.Add(ver);
