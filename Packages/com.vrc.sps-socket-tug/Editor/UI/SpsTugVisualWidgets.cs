@@ -462,14 +462,15 @@ namespace Vrc.SpsSocketTug.Editor.UI
         }
     }
 
-    /// <summary>UI Toolkit 通用构建助手（统一加载样式表、统一语言字体与创建滑杆/切换组）。</summary>
+    /// <summary>UI Toolkit 通用构建助手（统一加载样式表与创建滑杆/切换组）。</summary>
     internal static class SpsTugUIBind
     {
         private const string StylesheetPath = "Packages/com.vrc.sps-socket-tug/Editor/UI/Styles/SpsTugEditor.uss";
-        private static readonly Font[] CachedLanguageFonts = new Font[4];
 
         internal static void ApplyTheme(VisualElement root)
         {
+            if (root == null) return;
+
             var uss = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylesheetPath);
             if (uss != null && !root.styleSheets.Contains(uss))
             {
@@ -481,50 +482,11 @@ namespace Vrc.SpsSocketTug.Editor.UI
                 root.AddToClassList("sps-light");
             }
 
-            ApplyLanguageFont(root);
-        }
-
-        /// <summary>
-        /// 为整棵 UI 树绑定与当前语言一致的单一系统字体，避免 Windows 下 Unity UI Toolkit
-        /// 在简体中文/日文/韩文间混用 Yu Gothic 与微软雅黑导致同一行内部分字加粗、部分字变细。
-        /// </summary>
-        internal static void ApplyLanguageFont(VisualElement root)
-        {
-            if (root == null) return;
-            try
-            {
-                var idx = Mathf.Clamp((int)SpsTugL10n.Current, 0, 3);
-                if (CachedLanguageFonts[idx] == null)
-                {
-                    string[] candidates;
-                    switch (SpsTugL10n.Current)
-                    {
-                        case SpsTugLanguage.Ja:
-                            candidates = new[] { "Yu Gothic UI", "Meiryo UI", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Segoe UI" };
-                            break;
-                        case SpsTugLanguage.Ko:
-                            candidates = new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Segoe UI" };
-                            break;
-                        case SpsTugLanguage.En:
-                            candidates = new[] { "Segoe UI", "Microsoft YaHei UI", "Helvetica Neue", "Arial" };
-                            break;
-                        default:
-                            candidates = new[] { "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI" };
-                            break;
-                    }
-
-                    CachedLanguageFonts[idx] = Font.CreateDynamicFontFromOSFont(candidates, 12);
-                }
-
-                if (CachedLanguageFonts[idx] != null)
-                {
-                    root.style.unityFontDefinition = FontDefinition.FromFont(CachedLanguageFonts[idx]);
-                }
-            }
-            catch (Exception)
-            {
-                // 无图形环境或系统字体不可用时静默回退默认字体
-            }
+            // 注意：Unity 2022.3 UI Toolkit 使用 TextCore SDF 渲染，绝不能将
+            // Font.CreateDynamicFontFromOSFont() 赋给 style.unityFontDefinition，
+            // 否则会生成 0 字形空图集并覆盖默认回退链导致整棵 UI 树文字全部消失。
+            root.style.unityFontDefinition = StyleKeyword.Null;
+            root.style.unityFont = StyleKeyword.Null;
         }
 
         internal static VisualElement CreateLabeledSlider(

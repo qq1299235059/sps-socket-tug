@@ -237,7 +237,6 @@ namespace Vrc.SpsSocketTug.Editor.UI
         private void RebuildRootContent()
         {
             _root.Clear();
-            SpsTugUIBind.ApplyLanguageFont(_root);
             _extraListStructureSig = int.MinValue;
             _extraItemWidgets.Clear();
 

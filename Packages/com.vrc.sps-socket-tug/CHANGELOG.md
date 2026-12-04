@@ -16,6 +16,9 @@
 
 ### Fixed
 
+- **修复 Unity 2022.3 UI Toolkit 面板文字全部消失的问题**：
+  - 根因：`v1.3.0` 的 `SpsTugUIBind.ApplyLanguageFont` 通过 `Font.CreateDynamicFontFromOSFont` + `FontDefinition.FromFont` 覆写了根节点 `unityFontDefinition`，但 Unity 2022.3 UI Toolkit 底层为 TextCore SDF 渲染，无法从运行时动态 OS `Font` 提取字形数据，导致生成 0 字形空图集并屏蔽默认回退链；
+  - 修复：移除该动态 OS 字体覆写并显式恢复 Unity 原生编辑器字体链（保留 USS 中 `-unity-font-style: normal` 排版优化），确保中/日/英/韩四语文字与符号稳定渲染。
 - **VPM 依赖契约与缺包编译安全（P0-1）**：
   - 在 `package.json` 的 `vpmDependencies` 补齐 `"com.vrcfury.vrcfury": ">=1.0.0"`；
   - 移除 `Vrc.SpsSocketTug.Editor.asmdef` 对内部 `VRCFury` 程序集的冗余硬引用及未使用的 `SPS_TUG_HAS_LILTOON` / `SPS_TUG_HAS_POIYOMI` 宏定义；
