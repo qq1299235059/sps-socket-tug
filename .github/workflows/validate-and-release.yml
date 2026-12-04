@@ -1,6 +1,6 @@
-名称: Validate & Release VPM Package
+name: Validate & Release VPM Package
 
-开启:
+on:
   push:
     branches:
       - main
@@ -15,13 +15,13 @@ permissions:
 
 jobs:
   validate:
-名称: Validate Manifest & Unity Metas
+    name: Validate Manifest & Unity Metas
     runs-on: ubuntu-latest
     steps:
-      - 名称: Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - 名称: Validate package.json schema, single source of truth & version parity
+      - name: Validate package.json schema, single source of truth & version parity
         shell: python
         env:
           GITHUB_REF: ${{ github.ref }}
@@ -129,15 +129,15 @@ jobs:
           print(f"OK: {len(seen_guids)} .meta files verified, 0 missing, 0 orphans, 0 duplicate GUIDs")
 
   release:
-    name: Build & Upload VPM Zip Release
+名称: Build & Upload VPM Zip Release
     needs: validate
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - 名称: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Read package metadata
+      - 名称: Read package metadata
         id: meta
         shell: python
         run: |
@@ -149,13 +149,13 @@ jobs:
               out.write(f"version={pkg['version']}\n")
               out.write(f"zip_name={pkg['name']}-{pkg['version']}.zip\n")
 
-      - name: Package VPM zip
+      - 名称: Package VPM zip
         run: |
           mkdir -p dist
           (cd Packages/com.vrc.sps-socket-tug && zip -r "../../dist/${{ steps.meta.outputs.zip_name }}" . -x "*.DS_Store" "*Thumbs.db")
           ls -lh "dist/${{ steps.meta.outputs.zip_name }}"
 
-      - name: Create or update GitHub Release
+      - 名称: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
