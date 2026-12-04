@@ -1,6 +1,6 @@
-name: Validate & Release VPM Package
+名称: Validate & Release VPM Package
 
-on:
+开启:
   push:
     branches:
       - main
@@ -15,13 +15,13 @@ permissions:
 
 jobs:
   validate:
-    name: Validate Manifest & Unity Metas
+名称: Validate Manifest & Unity Metas
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - 名称: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate package.json schema, single source of truth & version parity
+      - 名称: Validate package.json schema, single source of truth & version parity
         shell: python
         env:
           GITHUB_REF: ${{ github.ref }}
